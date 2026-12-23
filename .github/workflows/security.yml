@@ -61,9 +61,11 @@ jobs:
         run: |
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:8765/login -c zap_rules.tsv -r report-login.html
-      - name: Show the app's own log
+      - name: Show details of each warning, and the app's own log
         if: always()
-        run: cat app.log
+        run: |
+          jq -r '.site[].alerts[] | .pluginid as $id | .name as $name | .instances[0] | "ALERT \($id) \($name): \(.method) \(.uri) \(.param) attack=\(.attack)"' zap/report.json
+          cat app.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
