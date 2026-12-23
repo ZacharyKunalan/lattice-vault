@@ -1,2 +1,5 @@
-# Findings that were checked by hand and are not real problems here.
-40018	IGNORE	(SQL Injection: the app has no database and no SQL, ZAP was misled by a login that echoes its input)
+# Warnings that were checked by hand and are not problems in this app, with the reason.
+40018	IGNORE	(SQL injection: the app has no database and no SQL)
+40014	IGNORE	(Script text stored in a login: it is only sent as JSON, and the page shows it as plain text)
+10106	IGNORE	(No HTTPS: the traffic never leaves this computer)
+100001	IGNORE	(Not JSON: the app has web pages as well as an API)

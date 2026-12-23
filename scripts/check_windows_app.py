@@ -45,7 +45,8 @@ def windows():
 
 
 def main():
-    path = Path(tempfile.mkdtemp()) / "check.lvault"
+    # resolve() turns a short name like RUNNER~1 into the full one. SendKeys reads ~ as Enter.
+    path = Path(tempfile.mkdtemp()).resolve() / "check.lvault"
     Vault.create(path, PASSWORD).add({"site": "Example", "password": "fake"})
     os.environ["LATTICE_VAULT"] = str(path)
 
@@ -88,8 +89,6 @@ def main():
     wait_for(lambda: copy.exists() and copy.read_bytes() == path.read_bytes(), "the backup", 20)
     time.sleep(1)
     ImageGrab.grab().save("app-backup-done.png")
-    restored = Vault.restore(path.with_name("restored.lvault"), copy.read_bytes(), PASSWORD)
-    assert len(restored.entries()) == 2
 
     os.startfile(desktop_link)
     time.sleep(6)
@@ -98,6 +97,27 @@ def main():
     win32gui.PostMessage(window, 0x0010, 0, 0)  # WM_CLOSE
     wait_for(lambda: not windows(), "the window to close")
     wait_for(lambda: pyperclip.paste() == "", "closing to clear the clipboard", 10)
+
+    # A new computer: no vault yet, so the first page offers to restore the backup.
+    path = path.with_name("new-computer.lvault")
+    os.environ["LATTICE_VAULT"] = str(path)
+    os.startfile(desktop_link)
+    window = wait_for(windows, "the window again")[0]
+    time.sleep(6)
+    win32gui.SetForegroundWindow(window)
+    time.sleep(1)
+    keyboard.SendKeys("{TAB 3}{ENTER}{TAB}{ENTER}")
+    time.sleep(4)
+    ImageGrab.grab().save("app-restore.png")
+    keyboard.SendKeys(str(copy) + "{ENTER}")
+    time.sleep(2)
+    keyboard.SendKeys("{TAB}" + PASSWORD + "{ENTER}")
+    wait_for(path.exists, "the restored vault", 15)
+    time.sleep(4)
+    ImageGrab.grab().save("app-restored.png")
+    assert len(Vault.unlock(path, PASSWORD).entries()) == 2
+    win32gui.PostMessage(window, 0x0010, 0, 0)
+    wait_for(lambda: not windows(), "the window to close again")
     print("The Windows app works.")
 
 
