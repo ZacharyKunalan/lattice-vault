@@ -74,6 +74,18 @@ label.check { display: flex; align-items: center; gap: .5rem; color: var(--text)
 .login form { display: grid; gap: 1rem; }
 .login button { padding-block: .65rem; }
 
+.login details { color: var(--muted); }
+.login summary { cursor: pointer; }
+.login details[open] summary { margin-bottom: 1rem; }
+input[type=file]::file-selector-button {
+  margin-right: .7rem;
+  padding: .25rem .6rem;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
 /* Dashboard */
 #app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 header {

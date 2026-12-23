@@ -34,7 +34,7 @@ from latticevault import clipboard, sharing
 from latticevault.entries import Entry
 from latticevault.errors import UnlockError, VaultConflictError, VaultError
 from latticevault.generator import DEFAULT_LENGTH, generate_password
-from latticevault.vault import MIN_MASTER_PASSWORD_LENGTH, Vault
+from latticevault.vault import MAX_FILE_SIZE, MIN_MASTER_PASSWORD_LENGTH, Vault, backup_name
 from latticevault.web.session import VaultSession
 
 LOCAL_NAMES = ("127.0.0.1", "localhost")
@@ -73,7 +73,6 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
         WTF_CSRF_TIME_LIMIT=None,  # tokens end with the session instead
         MAX_CONTENT_LENGTH=512 * 1024,
     )
-    CSRFProtect(app)
     vault_session = VaultSession(lock_after_seconds)
     app.extensions["vault_session"] = vault_session
     # The server handles requests in parallel. The vault must change one at a time.
@@ -87,7 +86,11 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
         # name at 127.0.0.1 to get the browser to talk to this app.
         if request.host.rsplit(":", 1)[0] not in LOCAL_NAMES:
             return Response("Not allowed", status=403)
+        if request.endpoint == "restore":  # the only upload that may be large
+            request.max_content_length = MAX_FILE_SIZE + 64 * 1024
         return None
+
+    CSRFProtect(app)  # its check runs after the one above
 
     @app.after_request
     def security_headers(response: Response) -> Response:
@@ -151,6 +154,7 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
             clear_after=clipboard.CLEAR_AFTER_SECONDS,
             min_length=MIN_MASTER_PASSWORD_LENGTH,
             desktop=desktop,
+            backup_name=backup_name(),
         )
 
     @app.get("/login")
@@ -179,6 +183,25 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
                 if isinstance(exc, UnlockError)
                 else str(exc)
             )
+            return redirect(url_for("login"))
+        session.clear()
+        session["token"] = vault_session.open(vault)
+        return redirect(url_for("dashboard"))
+
+    @app.post("/restore")
+    def restore() -> ResponseReturnValue:
+        """First run on a new computer: bring back a vault from a backup file."""
+        upload = request.files.get("backup")
+        try:
+            if upload is None:
+                raise VaultError("Choose a backup file first.")
+            with vault_mutex:
+                vault = Vault.restore(path, upload.read(), request.form.get("password", ""))
+        except UnlockError:
+            flash("Wrong master password for this backup, or the file is damaged.")
+            return redirect(url_for("login"))
+        except VaultError as exc:
+            flash(str(exc))
             return redirect(url_for("login"))
         session.clear()
         session["token"] = vault_session.open(vault)
@@ -287,6 +310,15 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
         return jsonify(site=fields["site"], username=fields.get("username", ""))
 
     # ------------------------------------------------------------------ settings
+
+    @app.post("/api/backup")
+    @api
+    def backup() -> ResponseReturnValue:
+        return Response(
+            g.vault.backup(),
+            mimetype="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{backup_name()}"'},
+        )
 
     @app.post("/api/master-password")
     @api

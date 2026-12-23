@@ -224,3 +224,27 @@ def test_version_1_files_stay_readable(tmp_path):
     shutil.copy(Path(__file__).parent / "data" / "golden-v1.json", copy)
     entry = Vault.unlock(copy, PASSWORD).entries()[0]
     assert {name: getattr(entry, name) for name in GITHUB} == GITHUB
+
+
+def test_backup_and_restore(vault, path, tmp_path):
+    entry = vault.add(GITHUB)
+    blob = vault.backup()
+    vault.delete(entry.id)
+    vault.change_master_password(PASSWORD, "a brand new password")
+
+    new_home = tmp_path / "new" / "vault.lvault"
+    with pytest.raises(UnlockError):  # a backup keeps the password it was made with
+        Vault.restore(new_home, blob, "a brand new password")
+    with pytest.raises(VaultFormatError):
+        Vault.restore(new_home, b"not a vault", PASSWORD)
+    assert not new_home.exists()
+    restored = Vault.restore(new_home, blob, PASSWORD)
+    assert restored.entries() == [entry]
+    assert restored.identity.public.raw == vault.identity.public.raw
+
+
+def test_restore_never_overwrites(vault, path):
+    before = path.read_bytes()
+    with pytest.raises(VaultError):
+        Vault.restore(path, before, PASSWORD)
+    assert path.read_bytes() == before
