@@ -373,6 +373,7 @@ onSubmit("#address-dialog", async () => {
 
 // Backup
 onClick("#open-backup", () => openDialog("#backup-dialog"));
+$("#backup-note").hidden = !window.showSaveFilePicker;
 onSubmit("#backup-dialog", async (form, dialog) => {
   const name = form.dataset.name;
   let file = null;

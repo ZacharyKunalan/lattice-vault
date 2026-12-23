@@ -114,7 +114,25 @@ The encryption libraries are still unsigned files. Smart App Control allows thos
 
 > **Interview answer:** "A security tool should work with the platform's protections. I redesigned the launcher so that it runs with Smart App Control on, and I test that by blocking unsigned code in CI."
 
-## 9. Choices I did not make
+## 9. Backups
+
+A backup is an exact copy of the vault file. That file is already encrypted and checked for changes, so a second format would only add things to get wrong.
+
+Restoring is only possible where there is no vault yet, so it can never overwrite one. The app first opens the backup with its password, and only then puts it in place.
+
+> **Interview answer:** "Because the vault file is safe on its own, a backup is just a copy. The care went into restoring: prove that it opens first, and never overwrite."
+
+## 10. Security testing
+
+- **CodeQL** reads the code without running it and follows data from input to risky places.
+- **OWASP ZAP** attacks the running app from outside, as a hostile program would.
+- **Fuzzing** throws random and damaged input at the parts that read files and messages. The rule it checks is simple: a clear error is fine, a crash or wrong data is not.
+
+A scanner warning is a question, not an answer. ZAP reported SQL injection, but the app has no database. It was misled by a login that repeats its own input. Warnings like that are listed with a reason in `scripts/zap_rules.tsv`, so anyone can disagree.
+
+> **Interview answer:** "I use three tools because they see different things. The skill is in judging the results, so every ignored warning has a written reason."
+
+## 11. Choices I did not make
 
 - **`liboqs-python` for ML-KEM.** Its authors describe it as meant for prototyping, and it can need a compiler to install. The `cryptography` library now includes ML-KEM and installs normally on Windows.
 - **A database.** One small file is easier to encrypt as a whole, back up and reason about.

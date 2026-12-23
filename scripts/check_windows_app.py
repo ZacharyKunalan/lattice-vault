@@ -45,8 +45,7 @@ def windows():
 
 
 def main():
-    # resolve() turns a short name like RUNNER~1 into the full one. SendKeys reads ~ as Enter.
-    path = Path(tempfile.mkdtemp()).resolve() / "check.lvault"
+    path = Path(tempfile.mkdtemp()) / "check.lvault"
     Vault.create(path, PASSWORD).add({"site": "Example", "password": "fake"})
     os.environ["LATTICE_VAULT"] = str(path)
 
@@ -79,7 +78,8 @@ def main():
     wait_for(lambda: pyperclip.paste() == "typed-secret", "the copied password", 10)
 
     # Back up through the real Windows "Save as" window.
-    copy = path.with_name("backup.lvault")
+    # Edge refuses to save in system folders, such as the temporary one, so use Documents.
+    copy = Path.home() / "Documents" / f"check-{os.getpid()}.lvault"
     keyboard.SendKeys("+{TAB}" * 9 + "{ENTER}")
     time.sleep(1)
     keyboard.SendKeys("{TAB}{ENTER}")
@@ -118,6 +118,7 @@ def main():
     assert len(Vault.unlock(path, PASSWORD).entries()) == 2
     win32gui.PostMessage(window, 0x0010, 0, 0)
     wait_for(lambda: not windows(), "the window to close again")
+    copy.unlink()
     print("The Windows app works.")
 
 
