@@ -292,3 +292,12 @@ def web(path: Path, port: int, lock_after: int, no_browser: bool) -> None:
     from latticevault.web import serve
 
     serve(path, port=port, lock_after_seconds=lock_after * 60, open_browser=not no_browser)
+
+
+@main.command("install-shortcuts")
+def install_shortcuts() -> None:
+    """Put Lattice Vault on the desktop and in the Start menu (Windows)."""
+    from latticevault import shortcuts
+
+    for link in shortcuts.install():
+        click.echo(f"Created {link}")

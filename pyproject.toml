@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lattice-vault"
-version = "0.1.0"
+version = "0.2.0"
 description = "A local password manager with post-quantum secure sharing (learning project, not audited)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,6 +16,9 @@ dependencies = [
     "Flask-WTF>=1.2",
     "pyperclip>=1.9",
     "waitress>=3.0",
+    # The app window and shortcuts, which only exist on Windows.
+    "pywebview>=6.2; sys_platform == 'win32'",
+    "pywin32>=311; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
@@ -24,11 +27,14 @@ dev = ["mypy>=1.13", "pip-audit>=2.7", "pytest>=8", "ruff>=0.8"]
 [project.scripts]
 vault = "latticevault.cli:main"
 
+[project.gui-scripts]
+lattice-vault = "latticevault.desktop:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-latticevault = ["py.typed", "web/templates/*.html", "web/static/*"]
+latticevault = ["py.typed", "assets/*", "web/templates/*.html", "web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -42,11 +48,12 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"scripts/check_windows_app.py" = ["S"]
 
 [tool.mypy]
 strict = true
 packages = ["latticevault"]
 
 [[tool.mypy.overrides]]
-module = ["flask_wtf.*", "waitress.*", "pyperclip.*"]
+module = ["flask_wtf.*", "waitress.*", "pyperclip.*", "webview.*", "pythoncom", "win32com.*"]
 ignore_missing_imports = true

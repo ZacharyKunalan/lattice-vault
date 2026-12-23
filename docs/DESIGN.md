@@ -102,7 +102,13 @@ The list of logins is sent to the page without passwords. A password is only fet
 
 > **Interview answer:** "Localhost is not automatically safe, because the browser is shared with every other site. I defended against CSRF and DNS rebinding specifically."
 
-## 8. Choices I did not make
+## 8. The Windows app
+
+The app window shows the same local web interface, drawn by WebView2, the browser engine that is part of Windows 11. So there is still only one interface to maintain. Slack and Discord take a similar approach, but they ship a whole browser with the app, which makes them much larger.
+
+A separate window is also safer than a tab. Your browser's extensions cannot read it, the browser does not offer to save your master password, and nothing is kept in its history. Closing the window locks the vault.
+
+## 9. Choices I did not make
 
 - **`liboqs-python` for ML-KEM.** Its authors describe it as meant for prototyping, and it can need a compiler to install. The `cryptography` library now includes ML-KEM and installs normally on Windows.
 - **A database.** One small file is easier to encrypt as a whole, back up and reason about.

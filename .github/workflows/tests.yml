@@ -33,6 +33,27 @@ jobs:
           python scripts/make_demo_vault.py
           vault generate
 
+  windows-app:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      # A virtual environment, because that is how the README installs it.
+      - run: |
+          py -m venv .venv
+          .venv\Scripts\python -m pip install . pillow
+      - run: .venv\Scripts\python scripts\check_windows_app.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-app-screenshots
+          path: app-*.png
+
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15

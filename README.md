@@ -15,7 +15,7 @@ A password manager that runs only on your own computer, with **post-quantum secu
 - Generates strong random passwords
 - Clears a copied password from the clipboard after 30 seconds
 - Shares a single login with another person, encrypted so that only their vault can open it
-- Works from a dark-mode web interface or from the terminal
+- Runs as a Windows app with its own window, in your browser, or from the terminal
 
 | Add a login | Share it securely |
 |---|---|
@@ -32,7 +32,17 @@ git clone https://github.com/ZacharyKunalan/lattice-vault
 cd lattice-vault
 py -m venv .venv
 .venv\Scripts\python -m pip install .
-.venv\Scripts\vault web
+.venv\Scripts\vault install-shortcuts
+```
+
+This puts **Lattice Vault** on your desktop and in the Start menu. To keep it on the taskbar, open it, right-click its taskbar icon and choose "Pin to taskbar".
+
+To update later, close the app and run this in the `lattice-vault` folder:
+
+```powershell
+git pull
+.venv\Scripts\python -m pip install .
+.venv\Scripts\vault install-shortcuts
 ```
 
 **macOS or Linux**
@@ -45,7 +55,7 @@ python3 -m venv .venv
 .venv/bin/vault web
 ```
 
-Your browser opens the app and asks you to choose a master password. Press Ctrl+C in the terminal to stop it.
+The first time, the app asks you to choose a master password. `vault web` opens it in your browser and also works on Windows. Press Ctrl+C in the terminal to stop it.
 
 To look around with made-up data first, run `scripts/make_demo_vault.py` with the same Python. It prints the command to open the demo vault.
 
@@ -63,7 +73,8 @@ To look around with made-up data first, run `scripts/make_demo_vault.py` with th
 | `vault address` | Show your sharing address |
 | `vault share github --to friend.lvaddress` | Encrypt a login for someone |
 | `vault receive --from file.lvshare` | Open a login sent to you |
-| `vault web` | Start the web interface |
+| `vault web` | Open the app in your browser |
+| `vault install-shortcuts` | Add the desktop and Start menu shortcuts (Windows) |
 
 The vault is saved in `.lattice-vault/my.lvault` in your home folder. **Back up that file.** If you lose it, or forget the master password, nobody can recover your logins.
 
@@ -145,7 +156,7 @@ ruff check .
 mypy
 ```
 
-The tests run on Windows and Linux for every push. They cover normal use, wrong passwords, a change to each field of the vault file, and hostile shared logins.
+The tests run on Windows and Linux for every push. They cover normal use, wrong passwords, a change to each field of the vault file, and hostile shared logins. One test opens the real Windows app from its shortcut and types into it.
 
 ```
 src/latticevault/
@@ -155,4 +166,6 @@ src/latticevault/
   entries.py     what a login is, and input checks
   cli.py         terminal commands
   web/           Flask app, page and styles
+  desktop.py     the Windows app window
+  shortcuts.py   desktop and Start menu shortcuts
 ```
