@@ -45,9 +45,14 @@ jobs:
           cache-dependency-path: pyproject.toml
       # A virtual environment, because that is how the README installs it.
       - run: |
-          py -m venv .venv
+          python -m venv .venv
           .venv\Scripts\python -m pip install . pillow
+      - name: Block unsigned programs, like Smart App Control does
+        run: .\scripts\enable_test_policy.ps1
+        shell: powershell
+        timeout-minutes: 3
       - run: .venv\Scripts\python scripts\check_windows_app.py
+        timeout-minutes: 3
       - uses: actions/upload-artifact@v7
         if: always()
         with:

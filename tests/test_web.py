@@ -202,3 +202,19 @@ def test_share_and_receive(unlocked, tmp_path):
 def test_change_made_elsewhere_is_reported(unlocked, path):
     Vault.unlock(path, PASSWORD).add(GITHUB)
     assert unlocked.api("POST", "/api/entries", {"site": "x"}).status_code == 409
+
+
+def test_app_window_opens_only_web_links(path, vault, monkeypatch):
+    opened = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    ids = [
+        vault.add({"site": "x", "url": url}).id
+        for url in ("https://ok.example", "file:///C:/Windows/calc.exe", "javascript:alert(1)", "")
+    ]
+    for desktop in (False, True):
+        browser = Browser(create_app(path, desktop=desktop))
+        browser.login()
+        for entry_id in ids:
+            browser.api("POST", f"/api/entries/{entry_id}/open")
+        browser.app.extensions["vault_session"].lock()
+    assert opened == ["https://ok.example"]

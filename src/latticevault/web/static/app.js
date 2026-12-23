@@ -135,6 +135,13 @@ async function reload(id = selectedId) {
 
 $("#search").addEventListener("input", renderList);
 
+// In the app window, links should open in the person's normal browser instead.
+$("#entry-url").addEventListener("click", (event) => {
+  if (!("desktop" in app.dataset) || !event.target.closest("a")) return;
+  event.preventDefault();
+  api("POST", `/api/entries/${selectedId}/open`).catch((error) => toast(error.message));
+});
+
 onClick("#toggle-password", async () => {
   if ($("#toggle-password").textContent === "Hide") return hidePassword();
   const id = selectedId;

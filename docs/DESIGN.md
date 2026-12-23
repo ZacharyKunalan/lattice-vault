@@ -104,9 +104,15 @@ The list of logins is sent to the page without passwords. A password is only fet
 
 ## 8. The Windows app
 
-The app window shows the same local web interface, drawn by WebView2, the browser engine that is part of Windows 11. So there is still only one interface to maintain. Slack and Discord take a similar approach, but they ship a whole browser with the app, which makes them much larger.
+The app window is Microsoft Edge in "app mode", which hides the tabs and address bar. It shows the same local web interface, so there is still only one interface to maintain. The app then tells Windows to give that window its own icon and taskbar button.
 
-A separate window is also safer than a tab. Your browser's extensions cannot read it, the browser does not offer to save your master password, and nothing is kept in its history. Closing the window locks the vault.
+A separate window is also safer than a tab. It runs without your browser extensions, uses InPrivate mode so nothing is kept in a history, and does not offer to save your master password. Closing the window locks the vault.
+
+**Why not a window library?** The first version used one called `pywebview`, started by a small program that pip creates. Windows Smart App Control blocked that program, because it is unsigned and unknown to Microsoft. Asking people to switch off a protection in order to use a password manager would be the wrong trade. So the shortcut now starts Python itself, which is signed, and Python starts Edge, which is signed too.
+
+The encryption libraries are still unsigned files. Smart App Control allows those only because they are widely used and Microsoft's cloud knows them. The automatic test lists them by name, so a new unsigned file cannot slip in unnoticed.
+
+> **Interview answer:** "A security tool should work with the platform's protections. I redesigned the launcher so that it runs with Smart App Control on, and I test that by blocking unsigned code in CI."
 
 ## 9. Choices I did not make
 

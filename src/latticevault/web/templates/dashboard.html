@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
-<div id="app" data-lock-after="{{ lock_after }}" data-clear-after="{{ clear_after }}">
+<div id="app" data-lock-after="{{ lock_after }}" data-clear-after="{{ clear_after }}"{% if desktop %} data-desktop{% endif %}>
   <header>
     <a class="brand" href="/"><img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="28" height="28">Lattice Vault</a>
     <nav>

@@ -4,9 +4,7 @@ GitHub Actions runs this. It takes over the keyboard for a few seconds, so do no
 type while it runs.
 """
 
-import ctypes
 import os
-import subprocess
 import sys
 import tempfile
 import time
@@ -15,11 +13,10 @@ from pathlib import Path
 import pyperclip
 import win32com.client
 import win32gui
-import win32process
 from PIL import ImageGrab
 
 from latticevault import shortcuts
-from latticevault.desktop import TITLE
+from latticevault.desktop import WINDOW_MARK, user32
 from latticevault.vault import Vault
 
 PASSWORD = "demo password only"  # noqa: S105 - protects nothing but fake data
@@ -36,15 +33,14 @@ def wait_for(check, what, seconds=40):
 
 
 def windows():
+    """Every visible window that the app has marked as its own."""
     found = []
-    win32gui.EnumWindows(
-        lambda handle, _: (
+
+    def visit(handle, _):
+        if win32gui.IsWindowVisible(handle) and user32.GetPropW(handle, WINDOW_MARK):
             found.append(handle)
-            if win32gui.GetWindowText(handle) == TITLE and win32gui.IsWindowVisible(handle)
-            else None
-        ),
-        None,
-    )
+
+    win32gui.EnumWindows(visit, None)
     return found
 
 
@@ -60,7 +56,8 @@ def main():
     ImageGrab.grab().save("app-login.png")
 
     keyboard = win32com.client.Dispatch("WScript.Shell")
-    keyboard.AppActivate(TITLE)
+    print("Window title:", win32gui.GetWindowText(window))
+    win32gui.SetForegroundWindow(window)
     time.sleep(1)
     keyboard.SendKeys(PASSWORD + "{ENTER}")
     time.sleep(6)
@@ -84,16 +81,7 @@ def main():
     time.sleep(6)
     assert len(windows()) == 1, "a second launch must reuse the first window"
 
-    _, process = win32process.GetWindowThreadProcessId(window)
-    consoles = subprocess.run(
-        ["tasklist", "/v", "/fo", "csv", "/fi", f"PID eq {process}"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    assert "pythonw" in consoles, consoles  # the version of Python without a console
-
-    ctypes.windll.user32.PostMessageW(window, 0x0010, 0, 0)  # WM_CLOSE
+    win32gui.PostMessage(window, 0x0010, 0, 0)  # WM_CLOSE
     wait_for(lambda: not windows(), "the window to close")
     wait_for(lambda: pyperclip.paste() == "", "closing to clear the clipboard", 10)
     print("The Windows app works.")

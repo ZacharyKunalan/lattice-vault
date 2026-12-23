@@ -32,7 +32,7 @@ git clone https://github.com/ZacharyKunalan/lattice-vault
 cd lattice-vault
 py -m venv .venv
 .venv\Scripts\python -m pip install .
-.venv\Scripts\vault install-shortcuts
+.venv\Scripts\python -m latticevault install-shortcuts
 ```
 
 This puts **Lattice Vault** on your desktop and in the Start menu. To keep it on the taskbar, open it, right-click its taskbar icon and choose "Pin to taskbar".
@@ -42,7 +42,7 @@ To update later, close the app and run this in the `lattice-vault` folder:
 ```powershell
 git pull
 .venv\Scripts\python -m pip install .
-.venv\Scripts\vault install-shortcuts
+.venv\Scripts\python -m latticevault install-shortcuts
 ```
 
 **macOS or Linux**
@@ -60,6 +60,8 @@ The first time, the app asks you to choose a master password. `vault web` opens 
 To look around with made-up data first, run `scripts/make_demo_vault.py` with the same Python. It prints the command to open the demo vault.
 
 ### Terminal commands
+
+On Windows, type `.venv\Scripts\python -m latticevault` in place of `vault`. The short `vault` command also exists, but it is an unsigned program that Smart App Control may block.
 
 | Command | What it does |
 |---|---|
@@ -156,7 +158,7 @@ ruff check .
 mypy
 ```
 
-The tests run on Windows and Linux for every push. They cover normal use, wrong passwords, a change to each field of the vault file, and hostile shared logins. One test opens the real Windows app from its shortcut and types into it.
+The tests run on Windows and Linux for every push. They cover normal use, wrong passwords, a change to each field of the vault file, and hostile shared logins. One test blocks unsigned programs on a Windows machine, as Smart App Control does, then opens the real app from its shortcut and types into it.
 
 ```
 src/latticevault/

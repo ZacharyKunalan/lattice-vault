@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import secrets
 import threading
+import webbrowser
 from collections.abc import Callable
 from functools import wraps
 from pathlib import Path
@@ -61,7 +62,7 @@ def _public_view(entry: Entry) -> dict[str, str]:
     return data
 
 
-def create_app(path: Path, *, lock_after_seconds: float = 300) -> Flask:
+def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = False) -> Flask:
     app = Flask(__name__)
     app.config.update(
         # New for every run, so cookies from an earlier run stop working.
@@ -149,6 +150,7 @@ def create_app(path: Path, *, lock_after_seconds: float = 300) -> Flask:
             lock_after=int(lock_after_seconds),
             clear_after=clipboard.CLEAR_AFTER_SECONDS,
             min_length=MIN_MASTER_PASSWORD_LENGTH,
+            desktop=desktop,
         )
 
     @app.get("/login")
@@ -232,6 +234,18 @@ def create_app(path: Path, *, lock_after_seconds: float = 300) -> Flask:
         if clipboard.copy_then_clear(password):
             return jsonify(copied=True)
         return jsonify(copied=False, password=password)
+
+    @app.post("/api/entries/<entry_id>/open")
+    @api
+    def open_website(entry_id: str) -> ResponseReturnValue:
+        """The app window uses this to open links in the person's normal browser."""
+        url = g.vault.get(entry_id).url
+        # Entries can come from other people. Only ever open real web addresses:
+        # Windows would happily start a program for other kinds.
+        if not desktop or not url.lower().startswith(("https://", "http://")):
+            raise VaultError("That is not a web address.")
+        webbrowser.open(url)
+        return jsonify(ok=True)
 
     @app.post("/api/generate")
     @api
