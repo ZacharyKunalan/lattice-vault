@@ -235,7 +235,8 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
     @app.get("/api/entries")
     @api
     def list_entries() -> ResponseReturnValue:
-        return jsonify(entries=[_public_view(entry) for entry in g.vault.entries()])
+        entries = [_public_view(entry) for entry in g.vault.entries()]
+        return jsonify(entries=entries, folders=g.vault.folders())
 
     @app.post("/api/entries")
     @api
@@ -278,6 +279,25 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
         if not desktop or not url.lower().startswith(("https://", "http://")):
             raise VaultError("That is not a web address.")
         webbrowser.open(url)
+        return jsonify(ok=True)
+
+    # Folder names go in the request body, because addresses can end up in logs.
+
+    @app.post("/api/folders")
+    @api
+    def create_folder() -> ResponseReturnValue:
+        return jsonify(folder=g.vault.create_folder(text(body(), "name"))), 201
+
+    @app.put("/api/folders")
+    @api
+    def rename_folder() -> ResponseReturnValue:
+        data = body()
+        return jsonify(folder=g.vault.rename_folder(text(data, "name"), text(data, "new_name")))
+
+    @app.delete("/api/folders")
+    @api
+    def delete_folder() -> ResponseReturnValue:
+        g.vault.delete_folder(text(body(), "name"))
         return jsonify(ok=True)
 
     @app.post("/api/generate")

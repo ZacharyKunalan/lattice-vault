@@ -12,6 +12,7 @@ A password manager that runs only on your own computer, with **post-quantum secu
 ## What it does
 
 - Stores the site, username, password, website and notes for each login
+- Keeps the logins and API keys of each project together in folders
 - Unlocks with one master password, and locks itself after 5 minutes without activity
 - Generates strong random passwords
 - Clears a copied password from the clipboard after 30 seconds
@@ -71,6 +72,8 @@ On Windows, type `.venv\Scripts\python -m latticevault` in place of `vault`. The
 | `vault add` | Save a login |
 | `vault get github` | Show a login and copy its password |
 | `vault list` | List logins, or search with `vault list bank` |
+| `vault move github "Project A"` | Put a login in a folder, creating it if needed |
+| `vault folders` | List your folders |
 | `vault edit github` / `vault delete github` | Change or remove a login |
 | `vault generate` | Print a random password |
 | `vault change-master-password` | Choose a new master password |
@@ -154,7 +157,7 @@ This has been tested with automated tools, but no security professional has revi
 | Tool | What it does | Result |
 |---|---|---|
 | [CodeQL](https://codeql.github.com) | Reads the code and looks for known kinds of security bugs | Found 1 issue: a demo script printed its made-up password. Fixed. |
-| [OWASP ZAP](https://www.zaproxy.org) | Attacks the running app, while logged in to a vault of fake logins | No vulnerability found. It suggested two more safety headers for the browser, which were added. 6 other kinds of warning were checked by hand and are [listed with the reasons](scripts/zap_rules.tsv). |
+| [OWASP ZAP](https://www.zaproxy.org) | Attacks the running app, while logged in to a vault of fake logins | No vulnerability found. It suggested two more safety headers for the browser, which were added. 7 other kinds of warning were checked by hand and are [listed with the reasons](scripts/zap_rules.tsv). |
 | [Hypothesis](https://hypothesis.readthedocs.io) (fuzzing) | Feeds in broken vault files, shared logins and web requests | 160,000 tries without a crash, and no damaged vault was accepted |
 
 `pip-audit` also checks the libraries for known vulnerabilities. Tools like these find common mistakes. They cannot prove that the design is right.

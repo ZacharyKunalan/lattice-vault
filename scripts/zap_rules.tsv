@@ -5,3 +5,6 @@
 100001	IGNORE	(Not JSON: the app has web pages as well as an API)
 10049	IGNORE	(Pages cannot be cached: that is on purpose, so logins are not left in a browser cache)
 10112	IGNORE	(Information only: ZAP noticed the login cookie)
+# Path traversal, for this one address: a folder name is text inside the encrypted vault, never a
+# folder on the disk. tests/test_web.py checks that.
+6	OUTOFSCOPE	http://127\.0\.0\.1:8765/api/folders.*

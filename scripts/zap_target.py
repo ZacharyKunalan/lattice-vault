@@ -33,6 +33,9 @@ def describe_api(app, entry_id, address, shared):
         "password": "fake",
         "url": "https://example.com",
         "notes": "note",
+        "folder": "Project",
+        "name": "Project",
+        "new_name": "Project",
         "length": 20,
         "symbols": True,
         "address": address,
@@ -42,8 +45,11 @@ def describe_api(app, entry_id, address, shared):
         "new": "another long password",
     }
     fields = {
-        "add_entry": ["site", "username", "password", "url", "notes"],
-        "edit_entry": ["site", "username", "password", "url", "notes"],
+        "add_entry": ["site", "username", "password", "url", "notes", "folder"],
+        "edit_entry": ["site", "username", "password", "url", "notes", "folder"],
+        "create_folder": ["name"],
+        "rename_folder": ["name", "new_name"],
+        "delete_folder": ["name"],
         "generate": ["length", "symbols"],
         "check_address": ["address"],
         "share_entry": ["address"],

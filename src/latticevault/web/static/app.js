@@ -9,6 +9,8 @@ const csrf = $("meta[name=csrf-token]").content;
 const HIDDEN = "\u2022".repeat(12);
 
 let entries = [];
+let folders = [];
+const closedFolders = new Set(); // by name, until the vault is locked
 let selectedId = null;
 
 // ---------------------------------------------------------------- talking to the server
@@ -60,30 +62,74 @@ function onClick(selector, action) {
 const initial = (site) => ([...site][0] || "?").toUpperCase();
 const selected = () => entries.find((entry) => entry.id === selectedId);
 
+function element(tag, text = "", className = "") {
+  const made = document.createElement(tag);
+  made.textContent = text;
+  if (className) made.className = className;
+  return made;
+}
+
+function renderLogin(entry) {
+  const button = element("button");
+  const icon = element("span", initial(entry.site), "avatar");
+  const text = element("span");
+  icon.setAttribute("aria-hidden", "true");
+  text.append(element("strong", entry.site), element("small", entry.username));
+  button.append(icon, text);
+  button.setAttribute("aria-current", String(entry.id === selectedId));
+  button.addEventListener("click", () => select(entry.id));
+  const item = element("li");
+  item.append(button);
+  return item;
+}
+
+function renderLogins(logins) {
+  const list = element("ul");
+  list.append(...logins.map(renderLogin));
+  return list;
+}
+
+function renderFolder(name, logins, searching) {
+  const box = element("div", "", "folder");
+  const details = element("details");
+  const summary = element("summary");
+  summary.append(element("span", name, "folder-name"), element("span", String(logins.length), "count"));
+  details.open = searching || !closedFolders.has(name);
+  details.addEventListener("toggle", () => {
+    if ($("#search").value.trim()) return; // searching opens every folder for a moment
+    if (details.open) closedFolders.delete(name);
+    else closedFolders.add(name);
+  });
+  details.append(summary, logins.length ? renderLogins(logins) : element("p", "Empty folder", "hint"));
+
+  const add = element("button", "Add");
+  add.setAttribute("aria-label", `Add login to ${name}`);
+  add.addEventListener("click", () => openEntryDialog(null, "", name));
+  const edit = element("button", "Edit");
+  edit.setAttribute("aria-label", `Rename or delete folder ${name}`);
+  edit.addEventListener("click", () => openFolderDialog(name));
+  const tools = element("div", "", "folder-tools");
+  tools.append(add, edit);
+  box.append(details, tools);
+  return box;
+}
+
 function renderList() {
   const query = $("#search").value.trim().toLowerCase();
   const visible = entries.filter((entry) =>
-    [entry.site, entry.username, entry.url].some((text) => text.toLowerCase().includes(query)));
-  $("#list").replaceChildren(...visible.map((entry) => {
-    const button = document.createElement("button");
-    const icon = document.createElement("span");
-    const text = document.createElement("span");
-    const site = document.createElement("strong");
-    const username = document.createElement("small");
-    icon.className = "avatar";
-    icon.setAttribute("aria-hidden", "true");
-    icon.textContent = initial(entry.site);
-    site.textContent = entry.site;
-    username.textContent = entry.username;
-    text.append(site, username);
-    button.append(icon, text);
-    button.setAttribute("aria-current", String(entry.id === selectedId));
-    button.addEventListener("click", () => select(entry.id));
-    const item = document.createElement("li");
-    item.append(button);
-    return item;
-  }));
-  $("#list-empty").hidden = visible.length > 0;
+    [entry.site, entry.username, entry.url, entry.folder].some((text) => text.toLowerCase().includes(query)));
+  const parts = [];
+  for (const name of folders) {
+    const logins = visible.filter((entry) => entry.folder === name);
+    if (logins.length || name.toLowerCase().includes(query)) parts.push(renderFolder(name, logins, Boolean(query)));
+  }
+  const loose = visible.filter((entry) => !entry.folder);
+  if (loose.length) {
+    if (parts.length) parts.push(element("h2", "Not in a folder", "loose"));
+    parts.push(renderLogins(loose));
+  }
+  $("#list").replaceChildren(...parts);
+  $("#list-empty").hidden = parts.length > 0;
   $("#list-empty").textContent = entries.length ? "No logins match your search." : "No logins yet.";
 }
 
@@ -106,6 +152,8 @@ function renderDetail() {
   }
   $("#entry-icon").textContent = initial(entry.site);
   $("#entry-site").textContent = entry.site;
+  $("#entry-folder").textContent = entry.folder;
+  $("#entry-folder").hidden = !entry.folder;
   $("#entry-username").textContent = entry.username || "None";
   $("#copy-username").hidden = !entry.username;
 
@@ -130,7 +178,7 @@ function select(id) {
 }
 
 async function reload(id = selectedId) {
-  entries = (await api("GET", "/api/entries")).entries;
+  ({ entries, folders } = await api("GET", "/api/entries"));
   select(entries.some((entry) => entry.id === id) ? id : null);
 }
 
@@ -227,11 +275,34 @@ function setFormPasswordVisible(visible) {
   $("#form-toggle").textContent = visible ? "Hide" : "Show";
 }
 
-function openEntryDialog(entry, password = "") {
+const folderSelect = $("#entry-dialog [name=folder]");
+const NEW_FOLDER = "new"; // told apart from a folder named "new" by its position, the last one
+const wantsNewFolder = () => folderSelect.selectedIndex === folderSelect.options.length - 1;
+
+function fillFolderSelect(current) {
+  folderSelect.replaceChildren(
+    new Option("No folder", ""),
+    ...folders.map((name) => new Option(name, name, false, name === current)),
+    new Option("New folder...", NEW_FOLDER),
+  );
+  showNewFolderField();
+}
+
+function showNewFolderField() {
+  $("#new-folder-row").hidden = !wantsNewFolder();
+  $("#new-folder-row input").required = wantsNewFolder();
+}
+folderSelect.addEventListener("change", () => {
+  showNewFolderField();
+  if (wantsNewFolder()) $("#new-folder-row input").focus();
+});
+
+function openEntryDialog(entry, password = "", folder = "") {
   editingId = entry ? entry.id : null;
   const form = $("#entry-dialog form");
   for (const name of ["site", "username", "url", "notes"]) form.elements[name].value = entry ? entry[name] : "";
   form.elements.password.value = password;
+  fillFolderSelect(entry ? entry.folder : folder);
   $("#length-value").value = $("#length").value;
   setFormPasswordVisible(false);
   $("#entry-dialog-title").textContent = entry ? `Edit ${entry.site}` : "Add login";
@@ -264,12 +335,47 @@ $("#length").addEventListener("input", () => { $("#length-value").value = $("#le
 onSubmit("#entry-dialog", async (form, dialog) => {
   const fields = {};
   for (const name of ["site", "username", "password", "url", "notes"]) fields[name] = form.elements[name].value;
+  fields.folder = wantsNewFolder() ? form.elements.new_folder.value : folderSelect.value;
   const { entry } = editingId
     ? await api("PUT", `/api/entries/${editingId}`, fields)
     : await api("POST", "/api/entries", fields);
   dialog.close();
+  closedFolders.delete(entry.folder); // so that the saved login can be seen
   await reload(entry.id);
   toast("Saved");
+});
+
+// Folders
+let editingFolder = null;
+
+function openFolderDialog(name) {
+  editingFolder = name;
+  $("#folder-title").textContent = name === null ? "New folder" : `Edit folder ${name}`;
+  $("#folder-dialog [name=name]").value = name ?? "";
+  $("#folder-delete").hidden = name === null;
+  $("#folder-delete-hint").hidden = name === null;
+  openDialog("#folder-dialog");
+}
+
+onClick("#add-folder", () => openFolderDialog(null));
+onSubmit("#folder-dialog", async (form, dialog) => {
+  const name = form.elements.name.value;
+  if (editingFolder === null) await api("POST", "/api/folders", { name });
+  else await api("PUT", "/api/folders", { name: editingFolder, new_name: name });
+  dialog.close();
+  await reload();
+  toast(editingFolder === null ? "Folder created" : "Folder renamed");
+});
+$("#folder-delete").addEventListener("click", async () => {
+  const dialog = $("#folder-dialog");
+  try {
+    await api("DELETE", "/api/folders", { name: editingFolder });
+    dialog.close();
+    await reload();
+    toast("Folder deleted. Its logins were kept.");
+  } catch (error) {
+    showError(dialog, error.message);
+  }
 });
 
 // Delete

@@ -79,6 +79,8 @@ The vault is a JSON file. You can open it in a text editor and see the structure
 | `sealed_vault_key` | The vault key, encrypted to the key pair |
 | `body` | The logins, encrypted with the body key |
 
+Folder names are inside `body`, so they are encrypted too. When you share a login, its folder name is left out, because it could reveal what you are working on.
+
 The version and algorithm names give **crypto agility**: a later version can use a new algorithm and still know how to read old files. The tests include a real version 1 file that must always open.
 
 Saving writes a temporary file and then swaps it into place, so a power cut never leaves half a vault. Before saving, the app checks that no other window has changed the file.

@@ -18,7 +18,10 @@ FIELD_LIMITS = {
     "password": 1000,
     "url": 2000,
     "notes": 10_000,
+    "folder": 100,
 }
+# What goes to the other person when sharing. How you sort your own logins does not.
+SHARED_FIELDS = tuple(name for name in FIELD_LIMITS if name != "folder")
 
 
 def _now() -> str:
@@ -57,6 +60,7 @@ class Entry:
     password: str = ""
     url: str = ""
     notes: str = ""
+    folder: str = ""  # empty means that it is in no folder
     created_at: str = ""
     updated_at: str = ""
 
@@ -74,6 +78,8 @@ class Entry:
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> Entry:
         """Rebuild an entry that was read from a decrypted vault."""
+        # Vaults from before version 0.4 have no folders.
+        raw = {"folder": "", **raw}
         return cls(**{name: str(raw[name]) for name in cls.__dataclass_fields__})
 
     def updated(self, raw: Mapping[str, Any]) -> Entry:
@@ -85,4 +91,5 @@ class Entry:
     def matches(self, query: str) -> bool:
         """Case-insensitive search. Passwords are deliberately not searched."""
         needle = query.casefold()
-        return any(needle in text.casefold() for text in (self.site, self.username, self.url))
+        searched = (self.site, self.username, self.url, self.folder)
+        return any(needle in text.casefold() for text in searched)

@@ -278,3 +278,26 @@ def test_errors_are_json(unlocked):
     too_big = unlocked.api("POST", "/api/entries", {"site": "x" * 600_000})
     assert too_big.status_code in (400, 413)
     assert too_big.json["error"]
+
+
+def test_folders(unlocked, path):
+    assert unlocked.api("POST", "/api/folders", {"name": "Project A"}).status_code == 201
+    assert unlocked.api("POST", "/api/folders", {"name": "project a"}).status_code == 400
+    assert unlocked.api("POST", "/api/folders", {"name": 5}).status_code == 400
+    entry = unlocked.api("POST", "/api/entries", {**GITHUB, "folder": "Project A"}).json["entry"]
+    assert unlocked.api("GET", "/api/entries").json["folders"] == ["Project A"]
+
+    names = {"name": "Project A", "new_name": "Project B"}
+    assert unlocked.api("PUT", "/api/folders", names).json["folder"] == "Project B"
+    assert unlocked.api("DELETE", "/api/folders", {"name": "Project B"}).status_code == 200
+    listing = unlocked.api("GET", "/api/entries").json
+    assert listing["folders"] == []
+    assert [(item["id"], item["folder"]) for item in listing["entries"]] == [(entry["id"], "")]
+
+
+def test_folder_names_never_become_folders_on_the_disk(unlocked, path):
+    before = sorted(path.parent.iterdir())
+    for name in ("../outside", "/etc/passwd", "C:\\Windows\\system.ini"):
+        assert unlocked.api("POST", "/api/folders", {"name": name}).json == {"folder": name}
+    assert sorted(path.parent.iterdir()) == before
+    assert not (path.parent.parent / "outside").exists()

@@ -2,6 +2,7 @@ import base64
 import json
 import os
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -222,8 +223,12 @@ def test_version_1_files_stay_readable(tmp_path):
     """A real file made by version 0.1.0. If this fails, old vaults no longer open."""
     copy = tmp_path / "golden.lvault"
     shutil.copy(Path(__file__).parent / "data" / "golden-v1.json", copy)
-    entry = Vault.unlock(copy, PASSWORD).entries()[0]
+    old = Vault.unlock(copy, PASSWORD)
+    entry = old.entries()[0]
     assert {name: getattr(entry, name) for name in GITHUB} == GITHUB
+    assert (old.folders(), entry.folder) == ([], "")  # made before folders existed
+    old.update(entry.id, {"folder": "Project A"})
+    assert Vault.unlock(copy, PASSWORD).folders() == ["Project A"]
 
 
 def test_backup_and_restore(vault, path, tmp_path):
@@ -248,3 +253,52 @@ def test_restore_never_overwrites(vault, path):
     with pytest.raises(VaultError):
         Vault.restore(path, before, PASSWORD)
     assert path.read_bytes() == before
+
+
+def test_folders_keep_logins_together(path, vault):
+    vault.create_folder("  Project A ")
+    key = vault.add({"site": "API key", "folder": "project a"})
+    other = vault.add({"site": "Server", "folder": "Project B"})  # makes the folder
+    assert key.folder == "Project A"  # one folder, however it is typed
+    assert [entry.site for entry in vault.entries("project a")] == ["API key"]
+
+    reopened = Vault.unlock(path, PASSWORD)
+    assert reopened.folders() == ["Project A", "Project B"]
+    assert reopened.get(other.id).folder == "Project B"
+
+    reopened.rename_folder("Project A", "PROJECT A")
+    assert reopened.get(key.id).folder == "PROJECT A"
+    reopened.delete_folder("PROJECT A")
+    kept = Vault.unlock(path, PASSWORD)
+    assert kept.folders() == ["Project B"]
+    assert kept.get(key.id) == replace(key, folder="")
+
+
+def test_folder_names_are_checked(vault):
+    vault.create_folder("One")
+    vault.create_folder("Two")
+    for action in (
+        lambda: vault.create_folder("one"),
+        lambda: vault.create_folder("  "),
+        lambda: vault.create_folder("x" * 101),
+        lambda: vault.create_folder("a\nb"),
+        lambda: vault.rename_folder("One", "two"),
+        lambda: vault.rename_folder("One", ""),
+        lambda: vault.rename_folder("Missing", "Three"),
+        lambda: vault.delete_folder("Missing"),
+        lambda: vault.delete_folder(""),
+    ):
+        with pytest.raises(EntryError):
+            action()
+    assert vault.folders() == ["One", "Two"]
+
+
+def test_folders_survive_a_password_change_and_a_backup(path, vault):
+    vault.create_folder("Empty")
+    vault.add({"site": "Key", "folder": "Full"})
+    vault.change_master_password(PASSWORD, "another long password")
+    restored = Vault.restore(
+        path.with_name("restored.lvault"), vault.backup(), "another long password"
+    )
+    assert restored.folders() == ["Empty", "Full"]
+    assert restored.entries()[0].folder == "Full"

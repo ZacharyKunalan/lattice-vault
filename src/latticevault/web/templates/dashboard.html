@@ -20,8 +20,9 @@
       <div class="search-row">
         <input id="search" type="search" placeholder="Search" aria-label="Search logins" autocomplete="off">
         <button id="add" class="primary">Add login</button>
+        <button id="add-folder">New folder</button>
       </div>
-      <ul id="list"></ul>
+      <div id="list"></div>
       <p id="list-empty" class="muted" hidden></p>
     </section>
 
@@ -33,7 +34,10 @@
       <article id="entry" hidden>
         <div class="entry-head">
           <span id="entry-icon" class="avatar large" aria-hidden="true"></span>
-          <h1 id="entry-site"></h1>
+          <div>
+            <h1 id="entry-site"></h1>
+            <p id="entry-folder" class="muted"></p>
+          </div>
         </div>
         <dl>
           <div><dt>Username or email</dt><dd><span id="entry-username"></span><button id="copy-username">Copy</button></dd></div>
@@ -55,10 +59,10 @@
 <dialog id="entry-dialog" aria-labelledby="entry-dialog-title">
   <form>
     <h2 id="entry-dialog-title"></h2>
-    <label>Site<input name="site" required maxlength="200" autocomplete="off"></label>
+    <label>Site or name<input name="site" required maxlength="200" autocomplete="off"></label>
     <label>Username or email<input name="username" maxlength="320" autocomplete="off"></label>
     <div class="field">
-      <label for="form-password">Password</label>
+      <label for="form-password">Password or key</label>
       <div class="inline">
         <input id="form-password" name="password" type="password" maxlength="1000" autocomplete="new-password">
         <button type="button" id="form-toggle">Show</button>
@@ -70,10 +74,26 @@
         <label class="check"><input id="symbols" type="checkbox" checked>Symbols</label>
       </div>
     </div>
+    <label>Folder<select name="folder"></select></label>
+    <label id="new-folder-row" hidden>Name of the new folder<input name="new_folder" maxlength="100" autocomplete="off"></label>
     <label>Website<input name="url" maxlength="2000" autocomplete="off" placeholder="https://"></label>
     <label>Notes<textarea name="notes" rows="3" maxlength="10000"></textarea></label>
     <p class="error" role="alert" hidden></p>
     <div class="actions end"><button type="button" class="close">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="folder-dialog" aria-labelledby="folder-title">
+  <form>
+    <h2 id="folder-title"></h2>
+    <label>Name<input name="name" required maxlength="100" autocomplete="off" placeholder="Project A"></label>
+    <p id="folder-delete-hint" class="hint">Deleting the folder keeps the logins in it.</p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end">
+      <button type="button" id="folder-delete" class="danger">Delete folder</button>
+      <button type="button" class="close">Cancel</button>
+      <button class="primary">Save</button>
+    </div>
   </form>
 </dialog>
 
