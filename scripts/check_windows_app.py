@@ -71,8 +71,8 @@ def main():
     time.sleep(1)
     ImageGrab.grab().save("app-saved.png")
 
-    # From "Add login": two logins in the list, Copy username, Show, Copy password.
-    keyboard.SendKeys("{TAB 3}{ENTER}")
+    # From "Add login": New folder, two logins in the list, Copy username, Show, Copy password.
+    keyboard.SendKeys("{TAB 4}{ENTER}")
     wait_for(lambda: pyperclip.paste() == "typed-name", "the copied username", 10)
     keyboard.SendKeys("{TAB 2}{ENTER}")
     wait_for(lambda: pyperclip.paste() == "typed-secret", "the copied password", 10)
@@ -80,7 +80,7 @@ def main():
     # Back up through the real Windows "Save as" window.
     # Edge refuses to save in system folders, such as the temporary one, so use Documents.
     copy = Path.home() / "Documents" / f"check-{os.getpid()}.lvault"
-    keyboard.SendKeys("+{TAB}" * 9 + "{ENTER}")
+    keyboard.SendKeys("+{TAB}" * 10 + "{ENTER}")
     time.sleep(1)
     keyboard.SendKeys("{TAB}{ENTER}")
     time.sleep(4)

@@ -100,8 +100,9 @@ def init(path: Path) -> None:
 
 
 @main.command()
+@click.option("--folder", default="", help="Put it in this folder. Creates it if needed.")
 @click.pass_obj
-def add(path: Path) -> None:
+def add(path: Path, folder: str) -> None:
     """Save a new login."""
     vault = _unlock(path)
     entry = vault.add(
@@ -111,6 +112,7 @@ def add(path: Path) -> None:
             "password": _ask_password(),
             "url": click.prompt("URL", default="", show_default=False),
             "notes": click.prompt("Notes", default="", show_default=False),
+            "folder": folder,
         }
     )
     click.secho(f"Saved {entry.site}", fg="green")
@@ -124,7 +126,13 @@ def get(path: Path, site: str, show: bool) -> None:
     """Show a login and copy its password."""
     entry = _pick(_unlock(path), site)
     click.secho(entry.site, bold=True)
-    for label, value in (("Username", entry.username), ("URL", entry.url), ("Notes", entry.notes)):
+    details = (
+        ("Folder", entry.folder),
+        ("Username", entry.username),
+        ("URL", entry.url),
+        ("Notes", entry.notes),
+    )
+    for label, value in details:
         if value:
             click.echo(f"{label}: {value}")
     if show:
@@ -145,16 +153,44 @@ def get(path: Path, site: str, show: bool) -> None:
 
 @main.command("list")
 @click.argument("search", default="")
+@click.option("--folder", help="Only this folder.")
 @click.pass_obj
-def list_entries(path: Path, search: str) -> None:
+def list_entries(path: Path, search: str, folder: str | None) -> None:
     """List saved logins, optionally filtered by SEARCH."""
     entries = _unlock(path).entries(search)
+    if folder is not None:
+        entries = [entry for entry in entries if entry.folder.casefold() == folder.casefold()]
     if not entries:
         click.echo("Nothing found.")
         return
     width = max(len(entry.site) for entry in entries)
     for entry in entries:
-        click.echo(f"{entry.site:<{width}}  {entry.username}")
+        place = f"  [{entry.folder}]" if entry.folder else ""
+        click.echo(f"{entry.site:<{width}}  {entry.username}{place}")
+
+
+@main.command()
+@click.pass_obj
+def folders(path: Path) -> None:
+    """List your folders and how many logins each one has."""
+    vault = _unlock(path)
+    if not vault.folders():
+        click.echo('No folders yet. Make one with: vault move SITE "Folder name"')
+    for name in vault.folders():
+        count = sum(entry.folder == name for entry in vault.entries())
+        click.echo(f"{name}  ({count})")
+
+
+@main.command()
+@click.argument("site")
+@click.argument("folder", default="")
+@click.pass_obj
+def move(path: Path, site: str, folder: str) -> None:
+    """Move a login to FOLDER, creating it if needed. Without FOLDER, take it out."""
+    vault = _unlock(path)
+    entry = vault.update(_pick(vault, site).id, {"folder": folder})
+    where = f"to {entry.folder}" if entry.folder else "out of its folder"
+    click.secho(f"Moved {entry.site} {where}", fg="green")
 
 
 @main.command()

@@ -19,7 +19,7 @@ from hypothesis import strategies as st
 
 from latticevault import crypto, sharing
 from latticevault.crypto import Identity
-from latticevault.entries import FIELD_LIMITS, Entry
+from latticevault.entries import FIELD_LIMITS, SHARED_FIELDS, Entry
 from latticevault.errors import EntryError, ShareError, VaultError
 from latticevault.vault import Vault
 from latticevault.web.app import create_app
@@ -114,7 +114,7 @@ def test_any_fields_inside_a_genuine_share(fields):
     except ShareError:
         return
     assert opened["site"]
-    assert set(opened) <= set(FIELD_LIMITS)
+    assert set(opened) <= set(SHARED_FIELDS)
     assert not any(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]", v) for v in opened.values())
 
 
@@ -140,7 +140,7 @@ def test_every_accepted_login_survives_saving_and_sharing(path, fields):
     saved = vault.add(fields)
     assert Vault.unlock(path, PASSWORD).get(saved.id) == saved
     received = sharing.open_share(sharing.share_entry(entry, IDENTITY.public), IDENTITY)
-    assert received == {name: getattr(entry, name) for name in FIELD_LIMITS}
+    assert received == {name: getattr(entry, name) for name in SHARED_FIELDS}
 
 
 @pytest.fixture(scope="module")
@@ -161,9 +161,8 @@ def web(tmp_path_factory):
     app.extensions["vault_session"].lock()
 
 
-NAMES = st.sampled_from(
-    [*FIELD_LIMITS, "length", "symbols", "address", "shared", "save", "current", "new"]
-)
+OTHER_NAMES = ("length", "symbols", "address", "shared", "save", "current", "new")
+NAMES = st.sampled_from([*FIELD_LIMITS, *OTHER_NAMES, "name", "new_name"])
 
 
 @given(data=st.data())

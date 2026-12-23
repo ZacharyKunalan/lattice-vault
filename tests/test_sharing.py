@@ -27,6 +27,11 @@ def test_share_reaches_only_the_recipient(alice, bob):
         sharing.open_share(shared, alice)
 
 
+def test_folder_name_is_not_shared(bob):
+    shared = sharing.share_entry(Entry.create({**GITHUB, "folder": "Secret project"}), bob.public)
+    assert sharing.open_share(shared, bob) == GITHUB
+
+
 def test_line_breaks_from_chat_apps_are_fine(bob):
     shared = sharing.share_entry(Entry.create(GITHUB), bob.public)
     wrapped = "\r\n".join(shared[i : i + 76] for i in range(0, len(shared), 76))

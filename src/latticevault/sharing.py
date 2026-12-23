@@ -16,7 +16,7 @@ import hashlib
 import json
 
 from latticevault.crypto import DecryptionError, Identity, PublicKey
-from latticevault.entries import FIELD_LIMITS, Entry, clean_fields
+from latticevault.entries import SHARED_FIELDS, Entry, clean_fields
 from latticevault.errors import EntryError, ShareError
 
 ADDRESS_PREFIX = "lvaddr1."
@@ -68,7 +68,7 @@ def fingerprint(key: PublicKey) -> str:
 
 def share_entry(entry: Entry, recipient: PublicKey) -> str:
     """Encrypt one entry so that only the recipient can read it."""
-    payload = json.dumps({name: getattr(entry, name) for name in FIELD_LIMITS}).encode("utf-8")
+    payload = json.dumps({name: getattr(entry, name) for name in SHARED_FIELDS}).encode("utf-8")
     # Trailing spaces round the size up, so the length says little about the password.
     payload += b" " * (-len(payload) % _PAD_TO)
     return _encode(SHARE_PREFIX, recipient.seal(payload, _PURPOSE))
@@ -81,7 +81,7 @@ def open_share(text: str, identity: Identity) -> dict[str, str]:
         payload = json.loads(identity.open(sealed, _PURPOSE))
         if not isinstance(payload, dict) or "site" not in payload:
             raise ShareError("The shared password is damaged.")
-        return clean_fields(payload)
+        return clean_fields({name: payload[name] for name in SHARED_FIELDS if name in payload})
     except DecryptionError as exc:
         raise ShareError(
             "Could not open this. It was made for a different vault, or it was changed on the way."

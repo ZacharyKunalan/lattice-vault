@@ -20,14 +20,14 @@ import json
 import os
 import tempfile
 from collections.abc import Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from latticevault import crypto
 from latticevault.crypto import DecryptionError, Identity, KdfParams
-from latticevault.entries import Entry
+from latticevault.entries import Entry, clean_fields
 from latticevault.errors import (
     EntryError,
     UnlockError,
@@ -87,10 +87,17 @@ def backup_name() -> str:
 class Vault:
     """An unlocked vault. Use :meth:`create` or :meth:`unlock` to get one."""
 
-    def __init__(self, path: Path, identity: Identity, entries: dict[str, Entry]) -> None:
+    def __init__(
+        self,
+        path: Path,
+        identity: Identity,
+        entries: dict[str, Entry],
+        folders: list[str] | None = None,
+    ) -> None:
         self.path = path
         self.identity = identity
         self._entries = entries
+        self._folders = folders or []
         self._file_digest: bytes | None = None  # None: no file written yet
         self._params: KdfParams
         self._salt: bytes
@@ -107,7 +114,7 @@ class Vault:
             raise VaultError(f"A vault already exists at {path}.")
         vault = cls(path, Identity.generate(), {})
         vault._set_password(password, params or KdfParams())
-        vault._write({})
+        vault._write({}, [])
         return vault
 
     @classmethod
@@ -151,8 +158,10 @@ class Vault:
         except (KeyError, TypeError, ValueError, binascii.Error) as exc:
             raise VaultFormatError("The vault file is damaged.") from exc
 
-        entries = [Entry.from_dict(item) for item in json.loads(plaintext)["entries"]]
-        vault = cls(path, identity, {entry.id: entry for entry in entries})
+        contents = json.loads(plaintext)
+        entries = [Entry.from_dict(item) for item in contents["entries"]]
+        folders = contents.get("folders", [])  # missing in vaults from before version 0.4
+        vault = cls(path, identity, {entry.id: entry for entry in entries}, folders)
         vault._params, vault._salt = params, salt
         vault._wrap_key, vault._bind_key = wrap_key, bind_key
         vault._file_digest = hashlib.sha256(blob).digest()
@@ -204,18 +213,78 @@ class Vault:
             raise EntryError("That entry does not exist.") from exc
 
     def add(self, fields: Mapping[str, Any]) -> Entry:
-        entry = Entry.create(fields)
-        self._commit({**self._entries, entry.id: entry})
-        return entry
+        return self._save_entry(Entry.create(fields))
 
     def update(self, entry_id: str, fields: Mapping[str, Any]) -> Entry:
-        entry = self.get(entry_id).updated(fields)
-        self._commit({**self._entries, entry.id: entry})
-        return entry
+        return self._save_entry(self.get(entry_id).updated(fields))
 
     def delete(self, entry_id: str) -> None:
         self.get(entry_id)
-        self._commit({key: value for key, value in self._entries.items() if key != entry_id})
+        remaining = {key: value for key, value in self._entries.items() if key != entry_id}
+        self._commit(remaining, self._folders)
+
+    def _save_entry(self, entry: Entry) -> Entry:
+        """Save a new or changed entry. A folder that does not exist yet is created."""
+        folders = self._folders
+        if entry.folder:
+            known = self._find_folder(entry.folder)
+            if known is None:
+                folders = [*folders, entry.folder]
+            else:
+                entry = replace(entry, folder=known)
+        self._commit({**self._entries, entry.id: entry}, folders)
+        return entry
+
+    # ---------------------------------------------------------------- folders
+
+    def folders(self) -> list[str]:
+        """Folder names in alphabetical order, including empty folders."""
+        return sorted(self._folders, key=str.casefold)
+
+    def _find_folder(self, name: str) -> str | None:
+        """Upper and lower case do not matter, so "Work" and "work" are one folder."""
+        wanted = name.casefold()
+        return next((known for known in self._folders if known.casefold() == wanted), None)
+
+    def _existing_folder(self, name: str) -> str:
+        known = self._find_folder(name)
+        if known is None:
+            raise EntryError("That folder does not exist.")
+        return known
+
+    @staticmethod
+    def _clean_folder_name(name: str) -> str:
+        cleaned = clean_fields({"folder": name})["folder"]
+        if not cleaned:
+            raise EntryError("Give the folder a name.")
+        return cleaned
+
+    def create_folder(self, name: str) -> str:
+        name = self._clean_folder_name(name)
+        if self._find_folder(name) is not None:
+            raise EntryError("You already have a folder with that name.")
+        self._commit(self._entries, [*self._folders, name])
+        return name
+
+    def rename_folder(self, name: str, new_name: str) -> str:
+        current = self._existing_folder(name)
+        new_name = self._clean_folder_name(new_name)
+        if self._find_folder(new_name) not in (None, current):
+            raise EntryError("You already have a folder with that name.")
+        self._replace_folder(current, new_name)
+        return new_name
+
+    def delete_folder(self, name: str) -> None:
+        """Remove a folder. The logins in it are kept, outside any folder."""
+        self._replace_folder(self._existing_folder(name), "")
+
+    def _replace_folder(self, old: str, new: str) -> None:
+        entries = {
+            key: replace(entry, folder=new) if entry.folder == old else entry
+            for key, entry in self._entries.items()
+        }
+        folders = [new if known == old else known for known in self._folders]
+        self._commit(entries, [known for known in folders if known])
 
     # --------------------------------------------------------- master password
 
@@ -227,7 +296,7 @@ class Vault:
         previous = (self._params, self._salt, self._wrap_key, self._bind_key)
         self._set_password(new, self._params)
         try:
-            self._write(self._entries)
+            self._write(self._entries, self._folders)
         except BaseException:
             self._params, self._salt, self._wrap_key, self._bind_key = previous
             raise
@@ -252,12 +321,13 @@ class Vault:
             }
         )
 
-    def _commit(self, entries: dict[str, Entry]) -> None:
+    def _commit(self, entries: dict[str, Entry], folders: list[str]) -> None:
         """Save first, then update memory, so the two can never disagree."""
-        self._write(entries)
+        self._write(entries, folders)
         self._entries = entries
+        self._folders = folders
 
-    def _write(self, entries: dict[str, Entry]) -> None:
+    def _write(self, entries: dict[str, Entry], folders: list[str]) -> None:
         nonce, ciphertext = crypto.encrypt(
             self._wrap_key, self.identity.to_bytes(), self._wrap_context(self._params, self._salt)
         )
@@ -270,7 +340,9 @@ class Vault:
             "wrapped_private_key": {"nonce": _b64(nonce), "ciphertext": _b64(ciphertext)},
             "sealed_vault_key": _b64(self.identity.public.seal(vault_key, _VAULT_KEY_PURPOSE)),
         }
-        plaintext = _canonical({"entries": [entry.to_dict() for entry in entries.values()]})
+        plaintext = _canonical(
+            {"entries": [entry.to_dict() for entry in entries.values()], "folders": folders}
+        )
         # Everything above is authenticated along with the entries, so changing
         # any part of the file makes unlocking fail.
         nonce, ciphertext = crypto.encrypt(

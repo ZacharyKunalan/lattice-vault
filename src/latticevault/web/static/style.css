@@ -29,7 +29,7 @@ h2 { font-size: 1.2rem; font-weight: 600; overflow-wrap: anywhere; }
 .error { color: var(--danger); }
 
 /* Controls */
-button, input, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button {
   padding: .45rem .85rem;
   background: var(--raised);
@@ -45,7 +45,7 @@ button.primary:hover:enabled { background: #ffcb69; }
 button.danger { color: var(--danger); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-input:not([type=checkbox], [type=range]), textarea {
+input:not([type=checkbox], [type=range]), select, textarea {
   width: 100%;
   padding: .55rem .7rem;
   background: var(--bg);
@@ -57,7 +57,7 @@ textarea[spellcheck=false] { font: .8rem/1.45 var(--mono); word-break: break-all
 ::placeholder { color: #75818f; }
 input[type=checkbox], input[type=range] { accent-color: var(--accent); }
 label { display: grid; gap: .3rem; color: var(--muted); font-size: .9rem; }
-label input, label textarea { color: var(--text); font-size: 15px; }
+label input, label select, label textarea { color: var(--text); font-size: 15px; }
 label.check { display: flex; align-items: center; gap: .5rem; color: var(--text); }
 .inline { display: flex; align-items: center; gap: .5rem; }
 .field { display: grid; gap: .4rem; }
@@ -105,9 +105,34 @@ nav button:hover { color: var(--text); border-color: var(--line); }
 
 .columns { display: grid; grid-template-columns: minmax(17rem, 23rem) minmax(0, 1fr); min-height: 0; }
 .sidebar { display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; }
-.search-row { display: flex; gap: .5rem; padding: 1rem; }
-#list { list-style: none; margin: 0; padding: 0 .5rem 1rem; overflow-y: auto; }
-#list button {
+.search-row { display: flex; flex-wrap: wrap; gap: .5rem; padding: 1rem; }
+#search { flex: 1 0 100%; }
+.search-row button { flex: 1; }
+#list { padding: 0 .5rem 1rem; overflow-y: auto; }
+#list ul { list-style: none; margin: 0; padding: 0; }
+#list .hint { padding: .2rem .5rem .6rem; }
+.loose { margin: .8rem .5rem .3rem; font-size: .87rem; color: var(--muted); }
+.folder { position: relative; margin-bottom: .4rem; }
+.folder summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem 7.5rem .5rem .5rem;
+  border-radius: 7px;
+  cursor: pointer;
+  list-style: none;
+}
+.folder summary::-webkit-details-marker { display: none; }
+.folder summary::before { content: "\25B8"; color: var(--muted); }
+.folder details[open] > summary::before { rotate: 90deg; }
+.folder summary:hover { background: var(--raised); }
+.folder-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { color: var(--muted); font-size: .85rem; }
+.folder ul { padding-left: .9rem; }
+.folder-tools { position: absolute; top: .35rem; right: .3rem; display: flex; gap: .2rem; }
+.folder-tools button { padding: .15rem .5rem; font-size: .85rem; background: none; border-color: transparent; color: var(--muted); }
+.folder-tools button:hover { color: var(--text); border-color: var(--line); }
+#list li button {
   width: 100%;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -118,8 +143,8 @@ nav button:hover { color: var(--text); border-color: var(--line); }
   background: none;
   border-color: transparent;
 }
-#list button:hover { background: var(--raised); }
-#list button[aria-current=true] { background: var(--raised); border-color: var(--line); }
+#list li button:hover { background: var(--raised); }
+#list li button[aria-current=true] { background: var(--raised); border-color: var(--line); }
 #list strong, #list small { display: block; overflow: hidden; text-overflow: ellipsis; }
 #list strong { font-weight: 600; }
 #list small { color: var(--muted); font-size: .85rem; }

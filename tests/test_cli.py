@@ -107,3 +107,15 @@ def test_backup_and_restore(run, vault, tmp_path):
     result = run("restore", str(saved), typed=f"{PASSWORD}\n", vault_path=new)
     assert "Restored 1 login" in result.output
     assert run("restore", str(saved), typed=f"{PASSWORD}\n").exit_code == 1
+
+
+def test_folders(run, vault, path):
+    vault.add(GITHUB)
+    assert "No folders" in run("folders", typed=f"{PASSWORD}\n").output
+    moved = run("move", "github", "Project A", typed=f"{PASSWORD}\n")
+    assert "Moved GitHub to Project A" in moved.output
+    run("add", "--folder", "project a", typed=f"{PASSWORD}\nKey\n\nabc\n\n\n")
+    assert "Project A  (2)" in run("folders", typed=f"{PASSWORD}\n").output
+    assert "out of its folder" in run("move", "github", typed=f"{PASSWORD}\n").output
+    listed = run("list", "--folder", "Project A", typed=f"{PASSWORD}\n").output
+    assert "Key" in listed and "GitHub" not in listed
