@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="login">
+  <img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="56" height="56">
+  <h1>{{ "Create your vault" if is_new else "Unlock your vault" }}</h1>
+  {% if is_new %}
+  <p class="muted">Choose a master password. It is the only one you need to remember, and nobody can recover it for you.</p>
+  {% endif %}
+  {% for message in get_flashed_messages() %}
+  <p class="error" role="alert">{{ message }}</p>
+  {% endfor %}
+  <form method="post" action="{{ url_for('unlock') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Master password
+      <input type="password" name="password" required autofocus
+             {% if is_new %}minlength="{{ min_length }}" autocomplete="new-password"{% else %}autocomplete="off"{% endif %}>
+    </label>
+    {% if is_new %}
+    <label>Type it again
+      <input type="password" name="confirm" required minlength="{{ min_length }}" autocomplete="new-password">
+    </label>
+    <p class="hint">At least {{ min_length }} characters. Four or more random words work well.</p>
+    {% endif %}
+    <button class="primary">{{ "Create vault" if is_new else "Unlock" }}</button>
+  </form>
+  <p class="hint">Runs only on this computer. Nothing is sent to the internet.</p>
+</main>
+{% endblock %}

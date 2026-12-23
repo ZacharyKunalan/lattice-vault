@@ -1,0 +1,25 @@
+{
+  "format": "lattice-vault",
+  "version": 1,
+  "algorithms": {
+    "kdf": "Argon2id",
+    "subkeys": "HKDF-SHA256",
+    "aead": "AES-256-GCM",
+    "key_wrap": "HPKE ML-KEM-768+X25519 / HKDF-SHA256 / AES-256-GCM"
+  },
+  "kdf": {
+    "time_cost": 1,
+    "memory_kib": 64,
+    "parallelism": 1,
+    "salt": "4puOluDEKsGvDpa2Mq/nSw=="
+  },
+  "wrapped_private_key": {
+    "nonce": "cb3hfTfg5DqsU5hh",
+    "ciphertext": "nN0cFQ+VRvXNPqQlQuKVQB3RkOIWWp41p9ZmG3/IobusGhpbyKwdIlPQr4foYgUcnRrqR2k91V+rj4CIal/Bau1lbgtvsNPWAkvfq6W7UvAquG/pkcy0zR6zBcxvquI1C4oHFv+4UtEEmgqgEYrgmw=="
+  },
+  "sealed_vault_key": "1t8Bzi9znkz6ijxXB4ueshAGF1jBzaiJZkQLU0yEoupROIOhOIcV/FvS6a7dNSzgrR5M6v0m29OQChj3mnoHSDWDYSjo4TfN73+Og5RMrJvi+66uLxocrSK/tlcu5KrrH22ShutaKHZAd4+PfFRO2kjCrMlq0aVD5CzNcRs71G74sVMd7b6casGX288CRJWU7ky4QSdBiVOX+FNQ4CRf5cmxlIp/9NfbQb6h7EQDqdEjsYyPtJJb51NFFdQ3kCuPJGkShATO9YZPVxReMkHTCLBswAWvjE+xjNW//IMKrGfgSaYzoGJl8XPdwdIj0fa8TzfgwFVHSI+pKZKdB51fdoibZ7uwLZL5G9EuWHjXOnRTgljrVrqTxkJKtbqfUO6cDpa8DE19/iGCjQcBamcbCjlEgVVIWWPS4HJHUoDwrVV9xtzUPwYy1wtYZiwtcabbe/Czgs1iVdKtYpH4YBhgWglzU7RJrMkNbRIPT3IZN5EatMmoOlxsacREi7/UzUcgqZvF/jJ5tqlCKg+DonT4Vo3sveetgqUgOIMisKnniw4+Bxj+5RVGqNS1fIYBq0lnRzTCjfngbZOiz5CIcfeRq0d+qqCeowx7CXPk/QRHFQtbAowavJEoqfPXzF/0Wh/wYMlowoqfWOCuZJiGKYrswbt+cnGGFVG1tRGhhNXqW2bdVu0yxg9X27q4Qf8Pr1dXlRNsFgXHYM+LGTpp8ImEHk8RAMSe9P9m+e/BEz00YrmbRy+YNKzx5vF4ORv3lUzBziVeF/eYvvVYJTi45ugajE2br652r/b/BABQPQsAogj5wRB7mODCBojzjdKFDX9GGS3ljUh4UdpK9TZVxef+IPD/m6ykBq3rA+MCKIcfsZWbQW42nte0wRE5A/1F8mCc205HdJ/56YBv8TCWuGf01dIxx0sWZkZsNZVRaOZSe/P/zDOruhHFT3qvwRXLygnYJQ22pxJLrXvL2aEiOe0MgOGBjxhv9TlKgCunfvmGarZWSTRMhrcxKZ/WKJG++0J82/TDCMj0vQ78qhnKPBcUc8Uvs4yL6NQb21C05qqebr1CK6AhlHDHX5XmmB8mR/vzonk7Zfic+hbb6/SVg6YfAviORuPn1U54spaZmig7KjCt+YWZkxXV16au+1LkvgAUrhLG9eIPka3aAxrylOIK29Re3dTqVvbQkvxJPvL5yiIfy5Aoz+Jh/JLUHfMDYjVvgn0mvs+eZC/cb0UDNn9LTq1o5RN40eUzQYckVYbEAAJ6huoX96nTEHccQXPPels6Fpd27XfG/4PwVwJ7LKYlp+3hZpv9mH8q1rJnHukGe18D9pRuLEjXTYmQHSxdR9ketzYyngTBIhXqhYFRSWpWxLOPSsYUbO1CvKBCLmUpRj411FV6U95GrWY2J20nmTyh+JgCQ/xeyuh4mtE64pe6tNg5GFRlHPqkUvPrYXsMsV0O1HqOS+eqx6D9IVV4ifA6GHYIBPT4D9Cx+/2K0C0YEOArVYHmQWxJ148sbwMC0LYW2aKIQMXMIj3uuk+fBi3uHK3DQqeuS4Gf8F4aZ2HQiA==",
+  "body": {
+    "nonce": "DozOxeqdLH6DTwik",
+    "ciphertext": "K355GSEEtMFbuIfSdb+mfzc4s6Q/GwZSRFni2szLTBtbrdZIhvcZi1gVeWea3JT00KoVuJVdbOMfTUbWaVTJeDmNoDeEXscnA8CBXLGOBC610oGVdYL0NKXh3hIJ1lm2nNmtY/m0HGo4LKMGOszglcTAoGxdwEVoCMM7MN8Yo5sCEAGxNatbMI/IbiCS3wxwHF766DXfWFWpoMH2v1tu0zEYq3K+FCaYYdDBx9FLxjLkoXT91v8y8mQkNERW7CAK4NFDDZXeJss/oXbNx1001hQZTwqBc0u6ESiC6XmJDuUgM0Oeuv1T059Ui40DUhARVpJ6aNV3japGbziFzqjbKk2OO6IL+dAK4wmQXIBjw6IzRVgxv3wdMy/ScooeASq1pQ=="
+  }
+}

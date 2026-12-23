@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block body %}
+<div id="app" data-lock-after="{{ lock_after }}" data-clear-after="{{ clear_after }}">
+  <header>
+    <a class="brand" href="/"><img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="28" height="28">Lattice Vault</a>
+    <nav>
+      <button id="open-receive">Receive</button>
+      <button id="open-address">My address</button>
+      <button id="open-settings">Master password</button>
+      <form id="lock-form" method="post" action="{{ url_for('lock') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button>Lock</button>
+      </form>
+    </nav>
+  </header>
+
+  <div class="columns">
+    <section class="sidebar" aria-label="Saved logins">
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Search" aria-label="Search logins" autocomplete="off">
+        <button id="add" class="primary">Add login</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="list-empty" class="muted" hidden></p>
+    </section>
+
+    <main id="detail">
+      <div id="placeholder" class="placeholder">
+        <h2 id="placeholder-title"></h2>
+        <p id="placeholder-text" class="muted"></p>
+      </div>
+      <article id="entry" hidden>
+        <div class="entry-head">
+          <span id="entry-icon" class="avatar large" aria-hidden="true"></span>
+          <h1 id="entry-site"></h1>
+        </div>
+        <dl>
+          <div><dt>Username or email</dt><dd><span id="entry-username"></span><button id="copy-username">Copy</button></dd></div>
+          <div><dt>Password</dt><dd><code id="entry-password"></code><button id="toggle-password">Show</button><button id="copy-password">Copy</button></dd></div>
+          <div id="url-row"><dt>Website</dt><dd id="entry-url"></dd></div>
+          <div id="notes-row"><dt>Notes</dt><dd id="entry-notes" class="notes"></dd></div>
+        </dl>
+        <div class="actions">
+          <button id="edit">Edit</button>
+          <button id="share">Share securely</button>
+          <button id="delete" class="danger">Delete</button>
+        </div>
+        <p id="entry-dates" class="hint"></p>
+      </article>
+    </main>
+  </div>
+</div>
+
+<dialog id="entry-dialog" aria-labelledby="entry-dialog-title">
+  <form>
+    <h2 id="entry-dialog-title"></h2>
+    <label>Site<input name="site" required maxlength="200" autocomplete="off"></label>
+    <label>Username or email<input name="username" maxlength="320" autocomplete="off"></label>
+    <div class="field">
+      <label for="form-password">Password</label>
+      <div class="inline">
+        <input id="form-password" name="password" type="password" maxlength="1000" autocomplete="new-password">
+        <button type="button" id="form-toggle">Show</button>
+        <button type="button" id="form-generate">Generate</button>
+      </div>
+      <div class="inline generator">
+        <label for="length">Length <output id="length-value" for="length">20</output></label>
+        <input id="length" type="range" min="8" max="64" value="20">
+        <label class="check"><input id="symbols" type="checkbox" checked>Symbols</label>
+      </div>
+    </div>
+    <label>Website<input name="url" maxlength="2000" autocomplete="off" placeholder="https://"></label>
+    <label>Notes<textarea name="notes" rows="3" maxlength="10000"></textarea></label>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end"><button type="button" class="close">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <form>
+    <h2 id="delete-title"></h2>
+    <p class="muted">This cannot be undone.</p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end"><button type="button" class="close">Cancel</button><button class="danger">Delete</button></div>
+  </form>
+</dialog>
+
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <form>
+    <h2 id="share-title"></h2>
+    <p class="muted">Paste the other person's address. Only their vault can open the result. The encryption is designed to hold up against future quantum computers too.</p>
+    <label>Their address<textarea name="address" rows="4" required spellcheck="false" placeholder="lvaddr1."></textarea></label>
+    <div id="share-check" hidden>
+      <p>Their fingerprint</p>
+      <code id="share-fingerprint" class="fingerprint"></code>
+      <label class="check"><input id="share-confirmed" type="checkbox">I compared this with them by phone or in person</label>
+    </div>
+    <label id="share-result" hidden>Encrypted login, safe to send by email or chat<textarea rows="5" readonly spellcheck="false"></textarea></label>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end">
+      <button type="button" class="close">Close</button>
+      <button type="button" id="share-copy" hidden>Copy text</button>
+      <button id="share-submit" class="primary" disabled>Encrypt</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="receive-dialog" aria-labelledby="receive-title">
+  <form>
+    <h2 id="receive-title">Receive a login</h2>
+    <label>Paste the text you were sent<textarea name="shared" rows="5" required spellcheck="false" placeholder="lvshare1."></textarea></label>
+    <div id="receive-preview" hidden>
+      <p><strong id="receive-site"></strong> <span id="receive-username" class="muted"></span></p>
+      <p class="hint">Lattice Vault cannot prove who sent this. Only save it if you expected it.</p>
+    </div>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end"><button type="button" class="close">Cancel</button><button id="receive-submit" class="primary">Open</button></div>
+  </form>
+</dialog>
+
+<dialog id="address-dialog" aria-labelledby="address-title">
+  <form>
+    <h2 id="address-title">My sharing address</h2>
+    <p class="muted">Give this to someone so they can send you a login. It is not secret.</p>
+    <label>Address<textarea id="my-address" rows="5" readonly spellcheck="false"></textarea></label>
+    <p>Fingerprint, to read out by phone</p>
+    <code id="my-fingerprint" class="fingerprint"></code>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end"><button type="button" class="close">Close</button><button class="primary">Copy address</button></div>
+  </form>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <form>
+    <h2 id="settings-title">Change master password</h2>
+    <label>Current master password<input name="current" type="password" required autocomplete="off"></label>
+    <label>New master password<input name="new" type="password" required minlength="{{ min_length }}" autocomplete="new-password"></label>
+    <label>Type the new one again<input name="confirm" type="password" required minlength="{{ min_length }}" autocomplete="new-password"></label>
+    <p class="hint">Old backup copies of the vault file still open with the old password.</p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions end"><button type="button" class="close">Cancel</button><button class="primary">Change password</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" popover="manual"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

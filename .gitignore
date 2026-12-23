@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Never commit a real vault, share or address file
+*.lvault
+*.lvshare
+*.lvaddress
