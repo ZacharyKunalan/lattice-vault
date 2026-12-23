@@ -50,12 +50,17 @@ jobs:
         run: |
           python scripts/zap_target.py zap > app.log 2>&1 &
           timeout 60 sh -c 'until grep -q Ready app.log; do sleep 1; done' || { cat app.log; exit 1; }
+          cp scripts/zap_rules.tsv zap/
           chmod -R a+rwX zap
       - name: Attack it with OWASP ZAP
         run: |
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-api-scan.py -t openapi.json -f openapi -J report.json -r report.html \
+            zap-api-scan.py -t openapi.json -f openapi -c zap_rules.tsv -J report.json -r report.html \
             -z "-configfile /zap/wrk/zap.properties"
+      - name: Look at the login page like a stranger would
+        run: |
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8765/login -r report-login.html
       - name: Show the app's own log
         if: always()
         run: cat app.log
@@ -63,4 +68,4 @@ jobs:
         if: always()
         with:
           name: zap-report
-          path: zap/report.*
+          path: zap/report*

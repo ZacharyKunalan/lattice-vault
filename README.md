@@ -57,7 +57,7 @@ python3 -m venv .venv
 
 The first time, the app asks you to choose a master password. `vault web` opens it in your browser and also works on Windows. Press Ctrl+C in the terminal to stop it.
 
-To look around with made-up data first, run `scripts/make_demo_vault.py` with the same Python. It prints the command to open the demo vault.
+To look around with made-up data first, run `scripts/make_demo_vault.py` with the same Python. It prints the command to open the demo vault. The master password is `demo password only`.
 
 ### Terminal commands
 

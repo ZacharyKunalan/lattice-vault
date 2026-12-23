@@ -64,7 +64,7 @@ def main():
     ImageGrab.grab().save("app-unlocked.png")
 
     # "Add login" is reached with Tab. A saved entry proves the page really works.
-    keyboard.SendKeys("{TAB 7}{ENTER}")
+    keyboard.SendKeys("{TAB 8}{ENTER}")
     time.sleep(1)
     keyboard.SendKeys("Typed site{TAB}typed-name{TAB}typed-secret{ENTER}")
     wait_for(lambda: len(Vault.unlock(path, PASSWORD).entries()) == 2, "the new login", 15)
@@ -76,6 +76,20 @@ def main():
     wait_for(lambda: pyperclip.paste() == "typed-name", "the copied username", 10)
     keyboard.SendKeys("{TAB 2}{ENTER}")
     wait_for(lambda: pyperclip.paste() == "typed-secret", "the copied password", 10)
+
+    # Back up through the real Windows "Save as" window.
+    copy = path.with_name("backup.lvault")
+    keyboard.SendKeys("+{TAB}" * 9 + "{ENTER}")
+    time.sleep(1)
+    keyboard.SendKeys("{TAB}{ENTER}")
+    time.sleep(4)
+    ImageGrab.grab().save("app-backup.png")
+    keyboard.SendKeys(str(copy) + "{ENTER}")
+    wait_for(lambda: copy.exists() and copy.read_bytes() == path.read_bytes(), "the backup", 20)
+    time.sleep(1)
+    ImageGrab.grab().save("app-backup-done.png")
+    restored = Vault.restore(path.with_name("restored.lvault"), copy.read_bytes(), PASSWORD)
+    assert len(restored.entries()) == 2
 
     os.startfile(desktop_link)
     time.sleep(6)

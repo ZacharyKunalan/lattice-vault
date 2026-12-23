@@ -29,6 +29,7 @@ from flask import (
 )
 from flask.typing import ResponseReturnValue
 from flask_wtf.csrf import CSRFError, CSRFProtect
+from werkzeug.exceptions import HTTPException
 
 from latticevault import clipboard, sharing
 from latticevault.entries import Entry
@@ -108,6 +109,13 @@ def create_app(path: Path, *, lock_after_seconds: float = 300, desktop: bool = F
             return jsonify(error="Your session ended. Unlock the vault again."), 401
         flash("That page was out of date. Please try again.")
         return redirect(url_for("login"))
+
+    @app.errorhandler(HTTPException)
+    def plain_error(error: HTTPException) -> ResponseReturnValue:
+        if error.code == 413 and not request.path.startswith("/api/"):
+            flash("That is too large to be a vault file.")
+            return redirect(url_for("login"))
+        return jsonify(error=error.name), error.code or 500
 
     @app.errorhandler(VaultError)
     def expected_problem(error: VaultError) -> ResponseReturnValue:

@@ -67,6 +67,7 @@ label.check { display: flex; align-items: center; gap: .5rem; color: var(--text)
   width: min(24rem, 100% - 2rem);
   min-height: 100dvh;
   margin: auto;
+  padding-block: 1.5rem;
   display: grid;
   align-content: center;
   gap: 1rem;

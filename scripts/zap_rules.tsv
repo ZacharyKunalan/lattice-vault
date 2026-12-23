@@ -1,0 +1,2 @@
+# Findings that were checked by hand and are not real problems here.
+40018	IGNORE	(SQL Injection: the app has no database and no SQL, ZAP was misled by a login that echoes its input)

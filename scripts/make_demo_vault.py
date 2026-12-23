@@ -30,5 +30,5 @@ if __name__ == "__main__":
                 "notes": notes,
             }
         )
-    print(f"Created {path}. Master password: {PASSWORD}")
+    print(f"Created {path}. Its master password is at the top of this script.")
     print("Open it with: vault --vault demo.lvault web")

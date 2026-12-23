@@ -266,4 +266,15 @@ def test_a_large_backup_can_be_restored(path):
     data["backup"] = (io.BytesIO(blob), "x.lvault")
     assert browser.client.post("/restore", data=data).location == "/"
     browser.app.extensions["vault_session"].lock()
-    assert browser.client.post("/login", data={"password": "x" * 600_000}).status_code == 413
+    assert browser.client.post("/login", data={"password": "x" * 600_000}).location == "/login"
+    assert "too large" in browser.page("/login").text
+
+
+def test_errors_are_json(unlocked):
+    for method, url, status in (("GET", "/nope", 404), ("GET", "/api/generate", 405)):
+        response = unlocked.api(method, url)
+        assert response.status_code == status
+        assert response.json["error"]
+    too_big = unlocked.api("POST", "/api/entries", {"site": "x" * 600_000})
+    assert too_big.status_code in (400, 413)
+    assert too_big.json["error"]
