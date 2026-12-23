@@ -110,7 +110,7 @@ nav button:hover { color: var(--text); border-color: var(--line); }
 .search-row button { flex: 1; }
 #list { padding: 0 .5rem 1rem; overflow-y: auto; }
 #list ul { list-style: none; margin: 0; padding: 0; }
-#list .hint { padding: .2rem .5rem .6rem; }
+#list .hint { padding: .2rem 1.5rem .6rem; }
 .loose { margin: .8rem .5rem .3rem; font-size: .87rem; color: var(--muted); }
 .folder { position: relative; margin-bottom: .4rem; }
 .folder summary {
@@ -128,7 +128,7 @@ nav button:hover { color: var(--text); border-color: var(--line); }
 .folder summary:hover { background: var(--raised); }
 .folder-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { color: var(--muted); font-size: .85rem; }
-.folder ul { padding-left: .9rem; }
+#list .folder ul { padding-left: .9rem; }
 .folder-tools { position: absolute; top: .35rem; right: .3rem; display: flex; gap: .2rem; }
 .folder-tools button { padding: .15rem .5rem; font-size: .85rem; background: none; border-color: transparent; color: var(--muted); }
 .folder-tools button:hover { color: var(--text); border-color: var(--line); }
