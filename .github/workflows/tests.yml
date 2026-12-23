@@ -41,8 +41,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+          # No pip cache: saving it needs pip.exe, which is unsigned and gets blocked.
       # A virtual environment, because that is how the README installs it.
       - run: |
           python -m venv .venv
