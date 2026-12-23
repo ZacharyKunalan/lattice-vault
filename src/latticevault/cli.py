@@ -16,7 +16,7 @@ from latticevault import __version__, clipboard, sharing
 from latticevault.entries import Entry
 from latticevault.errors import VaultError
 from latticevault.generator import DEFAULT_LENGTH, generate_password
-from latticevault.vault import Vault, check_master_password
+from latticevault.vault import Vault, backup_name, check_master_password
 
 DEFAULT_PATH = Path.home() / ".lattice-vault" / "my.lvault"
 
@@ -205,6 +205,35 @@ def change_master_password(path: Path) -> None:
     vault = Vault.unlock(path, current)
     vault.change_master_password(current, _new_master_password())
     click.secho("Master password changed", fg="green")
+
+
+@main.command()
+@click.argument("destination", type=click.Path(path_type=Path))
+@click.pass_obj
+def backup(path: Path, destination: Path) -> None:
+    """Save an encrypted copy of the vault to DESTINATION, a folder or a new file."""
+    copy = _unlock(path).backup()
+    if destination.is_dir():
+        destination = destination / backup_name()
+    try:
+        with destination.open("xb") as file:  # "x" refuses to replace an existing file
+            file.write(copy)
+    except FileExistsError as exc:
+        raise VaultError(f"{destination} already exists. Choose another name.") from exc
+    click.secho(f"Backup saved to {destination}", fg="green")
+    click.echo("It opens with the master password you have today, even if you change it later.")
+
+
+@main.command()
+@click.argument("backup_file", type=click.Path(path_type=Path, exists=True, dir_okay=False))
+@click.pass_obj
+def restore(path: Path, backup_file: Path) -> None:
+    """Bring back a vault from BACKUP_FILE. Only works where there is no vault yet."""
+    if path.exists():
+        raise VaultError(f"A vault already exists at {path}. Move it away first.")
+    password: str = click.prompt("Master password of the backup", hide_input=True)
+    vault = Vault.restore(path, backup_file.read_bytes(), password)
+    click.secho(f"Restored {len(vault.entries())} logins to {path}", fg="green")
 
 
 @main.command()

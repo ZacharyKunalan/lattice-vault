@@ -1,3 +1,4 @@
+import io
 import re
 import time
 
@@ -218,3 +219,62 @@ def test_app_window_opens_only_web_links(path, vault, monkeypatch):
             browser.api("POST", f"/api/entries/{entry_id}/open")
         browser.app.extensions["vault_session"].lock()
     assert opened == ["https://ok.example"]
+
+
+def test_backup_and_restore(unlocked, tmp_path, vault):
+    unlocked.api("POST", "/api/entries", GITHUB)
+    saved = unlocked.api("POST", "/api/backup")
+    assert saved.status_code == 200
+    assert ".lvault" in saved.headers["Content-Disposition"]
+    assert b"GitHub" not in saved.data
+
+    new_path = tmp_path / "new.lvault"
+    fresh = Browser(create_app(new_path))
+    assert "Restore from a backup" in fresh.page("/login").text
+
+    def restore(blob, password):
+        fresh.page("/login")
+        data = {"csrf_token": fresh.csrf, "password": password}
+        data["backup"] = (io.BytesIO(blob), "x.lvault")
+        return fresh.client.post("/restore", data=data).location
+
+    assert restore(saved.data, "wrong password") == "/login"
+    assert restore(b"junk", PASSWORD) == "/login"
+    assert not new_path.exists()
+    assert restore(saved.data, PASSWORD) == "/"
+    assert fresh.client.get("/api/entries").json["entries"][0]["site"] == "GitHub"
+    fresh.app.extensions["vault_session"].lock()
+
+
+def test_restore_cannot_replace_a_vault(browser, path):
+    before = path.read_bytes()
+    assert "Restore from a backup" not in browser.page("/login").text
+    data = {"csrf_token": browser.csrf, "password": PASSWORD}
+    data["backup"] = (io.BytesIO(before), "x.lvault")
+    assert browser.client.post("/restore", data=data).location == "/login"
+    assert path.read_bytes() == before
+
+
+def test_a_large_backup_can_be_restored(path):
+    """Other requests are limited to 512 KB. A full vault may be larger."""
+    big = Vault.create(path, PASSWORD, FAST)
+    blob = big.backup() + b" " * 900_000  # spaces at the end do not change a JSON file
+    path.unlink()
+    browser = Browser(create_app(path))
+    browser.page("/login")
+    data = {"csrf_token": browser.csrf, "password": PASSWORD}
+    data["backup"] = (io.BytesIO(blob), "x.lvault")
+    assert browser.client.post("/restore", data=data).location == "/"
+    browser.app.extensions["vault_session"].lock()
+    assert browser.client.post("/login", data={"password": "x" * 600_000}).location == "/login"
+    assert "too large" in browser.page("/login").text
+
+
+def test_errors_are_json(unlocked):
+    for method, url, status in (("GET", "/nope", 404), ("GET", "/api/generate", 405)):
+        response = unlocked.api(method, url)
+        assert response.status_code == status
+        assert response.json["error"]
+    too_big = unlocked.api("POST", "/api/entries", {"site": "x" * 600_000})
+    assert too_big.status_code in (400, 413)
+    assert too_big.json["error"]

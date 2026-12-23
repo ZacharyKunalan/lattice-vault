@@ -1,6 +1,7 @@
 # Lattice Vault
 
 [![Tests](https://github.com/ZacharyKunalan/lattice-vault/actions/workflows/tests.yml/badge.svg)](https://github.com/ZacharyKunalan/lattice-vault/actions/workflows/tests.yml)
+[![Security](https://github.com/ZacharyKunalan/lattice-vault/actions/workflows/security.yml/badge.svg)](https://github.com/ZacharyKunalan/lattice-vault/actions/workflows/security.yml)
 
 A password manager that runs only on your own computer, with **post-quantum secure sharing**. Logins are stored in one encrypted file. You can send a login to another person with hybrid ML-KEM-768 + X25519 encryption, which is designed to resist future quantum computers.
 
@@ -15,6 +16,7 @@ A password manager that runs only on your own computer, with **post-quantum secu
 - Generates strong random passwords
 - Clears a copied password from the clipboard after 30 seconds
 - Shares a single login with another person, encrypted so that only their vault can open it
+- Saves an encrypted backup, and restores it on a new computer
 - Runs as a Windows app with its own window, in your browser, or from the terminal
 
 | Add a login | Share it securely |
@@ -57,7 +59,7 @@ python3 -m venv .venv
 
 The first time, the app asks you to choose a master password. `vault web` opens it in your browser and also works on Windows. Press Ctrl+C in the terminal to stop it.
 
-To look around with made-up data first, run `scripts/make_demo_vault.py` with the same Python. It prints the command to open the demo vault.
+To look around with made-up data first, run `scripts/make_demo_vault.py` with the same Python. It prints the command to open the demo vault. The master password is `demo password only`.
 
 ### Terminal commands
 
@@ -75,10 +77,16 @@ On Windows, type `.venv\Scripts\python -m latticevault` in place of `vault`. The
 | `vault address` | Show your sharing address |
 | `vault share github --to friend.lvaddress` | Encrypt a login for someone |
 | `vault receive --from file.lvshare` | Open a login sent to you |
+| `vault backup E:\` | Save an encrypted copy, for example to a USB stick |
+| `vault restore my-backup.lvault` | Bring a backup back on a computer without a vault |
 | `vault web` | Open the app in your browser |
 | `vault install-shortcuts` | Add the desktop and Start menu shortcuts (Windows) |
 
-The vault is saved in `.lattice-vault/my.lvault` in your home folder. **Back up that file.** If you lose it, or forget the master password, nobody can recover your logins.
+The vault is saved in `.lattice-vault/my.lvault` in your home folder. If you lose it, or forget the master password, nobody can recover your logins.
+
+### Backups
+
+Click **Back up** in the app and save the file somewhere other than this computer. The copy is encrypted, just like the vault. On a new computer, choose "Restore from a backup instead" on the first page. A backup opens with the master password you had when you made it, so make a new one after you change your password.
 
 ## How the encryption works
 
@@ -139,6 +147,18 @@ No encryption here is home-made. It all comes from the [`cryptography`](https://
 - **Someone restoring an old copy of your vault file.** It is a genuine file, so it still opens with the password it had then.
 - **Someone pretending to be the sender of a shared login.** Shares are private but not signed. Only accept one you expected.
 
+## Security testing
+
+This has been tested with automated tools, but no security professional has reviewed it. The tools below run again on every change to `main`, and the two scanners also run every week.
+
+| Tool | What it does | Result |
+|---|---|---|
+| [CodeQL](https://codeql.github.com) | Reads the code and looks for known kinds of security bugs | Found 1 issue: a demo script printed its made-up password. Fixed. |
+| [OWASP ZAP](https://www.zaproxy.org) | Attacks the running app, while logged in to a vault of fake logins | No vulnerability found. It suggested two more safety headers for the browser, which were added. 6 other kinds of warning were checked by hand and are [listed with the reasons](scripts/zap_rules.tsv). |
+| [Hypothesis](https://hypothesis.readthedocs.io) (fuzzing) | Feeds in broken vault files, shared logins and web requests | 160,000 tries without a crash, and no damaged vault was accepted |
+
+`pip-audit` also checks the libraries for known vulnerabilities. Tools like these find common mistakes. They cannot prove that the design is right.
+
 ## Limitations
 
 - Not professionally audited.
@@ -156,9 +176,10 @@ python -m pip install -e ".[dev]"
 pytest
 ruff check .
 mypy
+FUZZ=deep pytest tests/test_fuzz.py   # the long fuzzing run, a few minutes
 ```
 
-The tests run on Windows and Linux for every push. They cover normal use, wrong passwords, a change to each field of the vault file, and hostile shared logins. One test blocks unsigned programs on a Windows machine, as Smart App Control does, then opens the real app from its shortcut and types into it.
+The tests run on Windows and Linux for every push. They cover normal use, wrong passwords, a change to each field of the vault file, and hostile shared logins. One test blocks unsigned programs on a Windows machine, as Smart App Control does, then opens the real app from its shortcut, types into it, and makes and restores a backup.
 
 ```
 src/latticevault/

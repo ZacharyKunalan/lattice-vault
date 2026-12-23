@@ -92,3 +92,18 @@ def test_share_between_two_vaults(run, vault, tmp_path):
 def test_generate(run):
     assert len(run("generate", "--length", "32").output.strip()) == 32
     assert run("generate", "--length", "3").exit_code == 1
+
+
+def test_backup_and_restore(run, vault, tmp_path):
+    vault.add(GITHUB)
+    folder = tmp_path / "usb"
+    folder.mkdir()
+    assert run("backup", str(folder), typed=f"{PASSWORD}\n").exit_code == 0
+    [saved] = folder.iterdir()
+    again = run("backup", str(folder), typed=f"{PASSWORD}\n")
+    assert again.exit_code == 1 and "already exists" in again.output
+
+    new = tmp_path / "new.lvault"
+    result = run("restore", str(saved), typed=f"{PASSWORD}\n", vault_path=new)
+    assert "Restored 1 login" in result.output
+    assert run("restore", str(saved), typed=f"{PASSWORD}\n").exit_code == 1

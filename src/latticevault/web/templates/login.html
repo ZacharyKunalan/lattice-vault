@@ -23,6 +23,17 @@
     {% endif %}
     <button class="primary">{{ "Create vault" if is_new else "Unlock" }}</button>
   </form>
+  {% if is_new %}
+  <details>
+    <summary>Restore from a backup instead</summary>
+    <form method="post" action="{{ url_for('restore') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Backup file<input type="file" name="backup" accept=".lvault" required></label>
+      <label>Master password of the backup<input type="password" name="password" required autocomplete="off"></label>
+      <button>Restore</button>
+    </form>
+  </details>
+  {% endif %}
   <p class="hint">Runs only on this computer. Nothing is sent to the internet.</p>
 </main>
 {% endblock %}

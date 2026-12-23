@@ -64,7 +64,7 @@ def main():
     ImageGrab.grab().save("app-unlocked.png")
 
     # "Add login" is reached with Tab. A saved entry proves the page really works.
-    keyboard.SendKeys("{TAB 7}{ENTER}")
+    keyboard.SendKeys("{TAB 8}{ENTER}")
     time.sleep(1)
     keyboard.SendKeys("Typed site{TAB}typed-name{TAB}typed-secret{ENTER}")
     wait_for(lambda: len(Vault.unlock(path, PASSWORD).entries()) == 2, "the new login", 15)
@@ -77,6 +77,19 @@ def main():
     keyboard.SendKeys("{TAB 2}{ENTER}")
     wait_for(lambda: pyperclip.paste() == "typed-secret", "the copied password", 10)
 
+    # Back up through the real Windows "Save as" window.
+    # Edge refuses to save in system folders, such as the temporary one, so use Documents.
+    copy = Path.home() / "Documents" / f"check-{os.getpid()}.lvault"
+    keyboard.SendKeys("+{TAB}" * 9 + "{ENTER}")
+    time.sleep(1)
+    keyboard.SendKeys("{TAB}{ENTER}")
+    time.sleep(4)
+    ImageGrab.grab().save("app-backup.png")
+    keyboard.SendKeys(str(copy) + "{ENTER}")
+    wait_for(lambda: copy.exists() and copy.read_bytes() == path.read_bytes(), "the backup", 20)
+    time.sleep(1)
+    ImageGrab.grab().save("app-backup-done.png")
+
     os.startfile(desktop_link)
     time.sleep(6)
     assert len(windows()) == 1, "a second launch must reuse the first window"
@@ -84,6 +97,28 @@ def main():
     win32gui.PostMessage(window, 0x0010, 0, 0)  # WM_CLOSE
     wait_for(lambda: not windows(), "the window to close")
     wait_for(lambda: pyperclip.paste() == "", "closing to clear the clipboard", 10)
+
+    # A new computer: no vault yet, so the first page offers to restore the backup.
+    path = path.with_name("new-computer.lvault")
+    os.environ["LATTICE_VAULT"] = str(path)
+    os.startfile(desktop_link)
+    window = wait_for(windows, "the window again")[0]
+    time.sleep(6)
+    win32gui.SetForegroundWindow(window)
+    time.sleep(1)
+    keyboard.SendKeys("{TAB 3}{ENTER}{TAB}{ENTER}")
+    time.sleep(4)
+    ImageGrab.grab().save("app-restore.png")
+    keyboard.SendKeys(str(copy) + "{ENTER}")
+    time.sleep(2)
+    keyboard.SendKeys("{TAB}" + PASSWORD + "{ENTER}")
+    wait_for(path.exists, "the restored vault", 15)
+    time.sleep(4)
+    ImageGrab.grab().save("app-restored.png")
+    assert len(Vault.unlock(path, PASSWORD).entries()) == 2
+    win32gui.PostMessage(window, 0x0010, 0, 0)
+    wait_for(lambda: not windows(), "the window to close again")
+    copy.unlink()
     print("The Windows app works.")
 
 

@@ -11,3 +11,4 @@ dist/
 *.lvault
 *.lvshare
 *.lvaddress
+.hypothesis/

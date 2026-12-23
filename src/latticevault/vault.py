@@ -21,6 +21,7 @@ import os
 import tempfile
 from collections.abc import Mapping
 from dataclasses import asdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,11 @@ def check_master_password(password: str) -> None:
             f"The master password needs at least {MIN_MASTER_PASSWORD_LENGTH} characters. "
             "Four or more random words work well."
         )
+
+
+def backup_name() -> str:
+    """A file name with today's date, so that backups sort by age."""
+    return f"lattice-vault-backup-{date.today().isoformat()}.lvault"
 
 
 class Vault:
@@ -163,6 +169,26 @@ class Vault:
         if document.get("version") != FORMAT_VERSION or document.get("algorithms") != ALGORITHMS:
             raise VaultFormatError("This vault was made by a different version of the app.")
         return document
+
+    # ---------------------------------------------------------------- backups
+
+    def backup(self) -> bytes:
+        """A copy of the vault file. It stays encrypted with the master password."""
+        self._check_unchanged_on_disk()
+        return self.path.read_bytes()
+
+    @classmethod
+    def restore(cls, path: Path, blob: bytes, password: str) -> Vault:
+        """Put a backup in place, after proving that it opens. Never overwrites a vault."""
+        if path.exists():
+            raise VaultError(f"A vault already exists at {path}.")
+        # Test a copy first, so that a wrong password or a broken backup changes nothing.
+        with tempfile.TemporaryDirectory(prefix="lattice-vault-") as folder:
+            copy = Path(folder) / "backup.lvault"
+            _atomic_write(copy, blob)  # still encrypted, so safe to write
+            cls.unlock(copy, password)
+        _atomic_write(path, blob)
+        return cls.unlock(path, password)
 
     # ---------------------------------------------------------------- entries
 

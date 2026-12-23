@@ -13,7 +13,7 @@ let selectedId = null;
 
 // ---------------------------------------------------------------- talking to the server
 
-async function api(method, path, data) {
+async function api(method, path, data, expect = "json") {
   let response;
   try {
     response = await fetch(path, {
@@ -28,6 +28,7 @@ async function api(method, path, data) {
     location.assign("/login");
     return new Promise(() => {}); // the page is going away, so stop here
   }
+  if (response.ok && expect === "blob") return response.blob();
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "Something went wrong.");
   return result;
@@ -368,6 +369,42 @@ onClick("#open-address", async () => {
 onSubmit("#address-dialog", async () => {
   await navigator.clipboard.writeText($("#my-address").value);
   toast("Address copied");
+});
+
+// Backup
+onClick("#open-backup", () => openDialog("#backup-dialog"));
+$("#backup-note").hidden = !window.showSaveFilePicker;
+onSubmit("#backup-dialog", async (form, dialog) => {
+  const name = form.dataset.name;
+  let file = null;
+  if (window.showSaveFilePicker) {
+    // Lets the person choose a folder. Has to come first, right after the click.
+    try {
+      file = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: "Lattice Vault backup", accept: { "application/octet-stream": [".lvault"] } }],
+      });
+    } catch (error) {
+      if (error.name === "AbortError") return; // they pressed Cancel
+      throw error;
+    }
+  }
+  const blob = await api("POST", "/api/backup", undefined, "blob");
+  if (file) {
+    const stream = await file.createWritable();
+    await stream.write(blob);
+    await stream.close();
+    // Read it back, because a backup that cannot be read is worse than none.
+    if ((await file.getFile()).size !== blob.size) throw new Error("The backup was not saved completely. Try again.");
+  } else {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+  dialog.close();
+  toast(file ? "Backup saved" : "Backup saved to your downloads folder");
 });
 
 // Master password
