@@ -2,7 +2,7 @@ name: Security
 
 on:
   push:
-    branches: [main, security-checks]
+    branches: [main]
   pull_request:
   schedule:
     - cron: "23 4 * * 1"  # every Monday, because the scanners keep learning
@@ -60,7 +60,7 @@ jobs:
       - name: Look at the login page like a stranger would
         run: |
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://127.0.0.1:8765/login -r report-login.html
+            zap-baseline.py -t http://127.0.0.1:8765/login -c zap_rules.tsv -r report-login.html
       - name: Show the app's own log
         if: always()
         run: cat app.log

@@ -52,12 +52,6 @@ jobs:
         timeout-minutes: 3
       - run: .venv\Scripts\python scripts\check_windows_app.py
         timeout-minutes: 3
-      - name: TEMP
-        if: always()
-        shell: python
-        run: |
-          import glob,io,base64,subprocess,sys
-          subprocess.run([r".venv\Scripts\python","-c","import glob,io,base64\nfrom PIL import Image\nfor f in glob.glob('app-*.png'):\n i=Image.open(f).convert('RGB');i.thumbnail((900,900));b=io.BytesIO();i.save(b,'JPEG',quality=60);print('IMG',f,base64.b64encode(b.getvalue()).decode())"],check=True)
       - uses: actions/upload-artifact@v7
         if: always()
         with:

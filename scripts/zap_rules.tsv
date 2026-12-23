@@ -3,3 +3,5 @@
 40014	IGNORE	(Script text stored in a login: it is only sent as JSON, and the page shows it as plain text)
 10106	IGNORE	(No HTTPS: the traffic never leaves this computer)
 100001	IGNORE	(Not JSON: the app has web pages as well as an API)
+10049	IGNORE	(Pages cannot be cached: that is on purpose, so logins are not left in a browser cache)
+10112	IGNORE	(Information only: ZAP noticed the login cookie)
